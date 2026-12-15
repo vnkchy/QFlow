@@ -4,14 +4,19 @@ const env = require('./env');
 function buildSslConfig() {
   if (!env.db.ssl) return undefined;
 
-  const ca = env.db.sslCa
+  const caText = env.db.sslCa
     || (env.db.sslCaBase64
       ? Buffer.from(env.db.sslCaBase64, 'base64').toString('utf8')
       : '');
+  const ca = caText.includes('BEGIN CERTIFICATE') ? caText : '';
+
+  if (!ca) {
+    console.warn('[db] CA certificate not set; TLS certificate verification disabled.');
+  }
 
   return {
     minVersion: 'TLSv1.2',
-    rejectUnauthorized: env.db.sslRejectUnauthorized,
+    rejectUnauthorized: Boolean(ca) && env.db.sslRejectUnauthorized,
     ...(ca ? { ca } : {})
   };
 }
