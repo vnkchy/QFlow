@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Loket - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="counters" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Loket" data-subtitle="Kelola loket pelayanan dan penugasan petugas">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Manajemen Loket</h2>
+            <p>Setiap loket dapat ditugaskan ke satu petugas aktif. Atur loket sesuai alur pelayanan.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="add-counter-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Tambah Loket
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="card-header">
+            <div><h3>Daftar Loket</h3><p>Status loket dan antrean aktif saat ini</p></div>
+            <button class="btn secondary sm" id="reload-counters">Muat Ulang</button>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama Loket</th>
+                  <th>Kode</th>
+                  <th>Petugas</th>
+                  <th>Antrean Aktif</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="counters-body">
+                <tr><td colspan="6"><div class="table-empty">Memuat loket...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <div class="alert info mt-16">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <div>Untuk menugaskan petugas ke loket, buka halaman <a href="/admin/staff.html">Petugas</a> lalu edit petugas yang bersangkutan.</div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="counter-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3 id="counter-modal-title">Tambah Loket</h3><p>Loket digunakan petugas saat memanggil dan melayani antrean.</p></div>
+        <button class="modal-close" data-close-modal="counter-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="counter-form">
+        <input type="hidden" id="counter-id">
+        <div class="modal-body">
+          <div id="counter-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="counter-name">Nama Loket <span class="req">*</span></label>
+              <input type="text" id="counter-name" name="name" maxlength="80" placeholder="Contoh: Loket 1" required>
+            </div>
+            <div class="field">
+              <label for="counter-code">Kode Loket</label>
+              <input type="text" id="counter-code" name="code" maxlength="10" placeholder="L1">
+            </div>
+            <div class="field check" style="align-self:end">
+              <input type="checkbox" id="counter-active" name="is_active" checked>
+              <label for="counter-active">Loket aktif</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="counter-modal">Batal</button>
+          <button type="submit" class="btn primary" id="counter-submit">Simpan Loket</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/counters.js?v=20261130-5"></script>
+</body>
+</html>

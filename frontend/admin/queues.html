@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Antrean - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="queues" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Antrean" data-subtitle="Pantau dan filter seluruh antrean usaha">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Manajemen Antrean</h2>
+            <p>Lihat semua antrean, filter berdasarkan tanggal, layanan, dan status.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="add-queue-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Ambil Antrean
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field">
+              <label for="filter-date">Tanggal</label>
+              <input type="date" id="filter-date">
+            </div>
+            <div class="field">
+              <label for="filter-service">Layanan</label>
+              <select id="filter-service"><option value="">Semua layanan</option></select>
+            </div>
+            <div class="field">
+              <label for="filter-status">Status</label>
+              <select id="filter-status">
+                <option value="">Semua status</option>
+                <option value="WAITING">Menunggu</option>
+                <option value="CALLED">Dipanggil</option>
+                <option value="SERVING">Dilayani</option>
+                <option value="SKIPPED">Dilewati</option>
+                <option value="COMPLETED">Selesai</option>
+                <option value="CANCELLED">Dibatalkan</option>
+              </select>
+            </div>
+            <div class="field wide">
+              <label for="filter-search">Cari nomor / pelanggan</label>
+              <input type="search" id="filter-search" placeholder="Contoh: A-001 atau nama pelanggan">
+            </div>
+            <div class="field check" style="flex:0 0 auto;padding-bottom:9px">
+              <input type="checkbox" id="filter-all">
+              <label for="filter-all">Semua tanggal</label>
+            </div>
+            <div class="field" style="flex:0 0 auto">
+              <label>&nbsp;</label>
+              <button class="btn secondary" id="apply-filter">Terapkan</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nomor</th>
+                  <th>Layanan</th>
+                  <th>Pelanggan</th>
+                  <th>Loket</th>
+                  <th>Status</th>
+                  <th>Posisi / Estimasi</th>
+                  <th>Dibuat</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="queues-body">
+                <tr><td colspan="8"><div class="table-empty">Memuat antrean...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <div class="pagination">
+            <span id="pagination-info">-</span>
+            <div class="pages">
+              <button class="btn secondary sm" id="prev-page" disabled>Sebelumnya</button>
+              <button class="btn secondary sm" id="next-page" disabled>Berikutnya</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="detail-modal" hidden>
+    <div class="modal wide">
+      <div class="modal-header">
+        <div>
+          <h3 id="detail-title">Detail Antrean</h3>
+          <p id="detail-subtitle">Riwayat dan informasi antrean</p>
+        </div>
+        <button class="modal-close" data-close-modal="detail-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div id="detail-status" class="mb-16"></div>
+        <div class="detail-grid mb-20" id="detail-grid"></div>
+        <div class="section-divider"></div>
+        <h3 style="font-size:14px;margin-bottom:12px">Riwayat Antrean</h3>
+        <ul class="timeline" id="detail-timeline"></ul>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn secondary" data-close-modal="detail-modal">Tutup</button>
+        <button type="button" class="btn danger hidden" id="detail-cancel">Batalkan Antrean</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="queue-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3>Ambil Antrean Baru</h3><p>Buat nomor antrean untuk pelanggan walk-in.</p></div>
+        <button class="modal-close" data-close-modal="queue-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="queue-form">
+        <div class="modal-body">
+          <div id="queue-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="queue-service">Layanan <span class="req">*</span></label>
+              <select id="queue-service" name="service_id" required></select>
+            </div>
+            <div class="field">
+              <label for="queue-name">Nama Pelanggan</label>
+              <input type="text" id="queue-name" name="customer_name" maxlength="120" placeholder="Contoh: Budi">
+            </div>
+            <div class="field">
+              <label for="queue-phone">No. Telepon</label>
+              <input type="text" id="queue-phone" name="customer_phone" maxlength="30" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="field full">
+              <label for="queue-notes">Catatan</label>
+              <textarea id="queue-notes" name="notes" maxlength="255" placeholder="Catatan tambahan (opsional)"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="queue-modal">Batal</button>
+          <button type="submit" class="btn primary" id="queue-submit">Buat Antrean</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/queues.js?v=20261130-5"></script>
+</body>
+</html>

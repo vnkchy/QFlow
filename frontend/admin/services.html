@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Layanan - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="services" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Layanan" data-subtitle="Kelola daftar layanan, harga, dan estimasi durasi">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Manajemen Layanan</h2>
+            <p>Atur layanan yang tersedia, harga, prefix nomor antrean, dan estimasi durasi pelayanan.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="add-service-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Tambah Layanan
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field wide">
+              <label for="search-service">Cari layanan</label>
+              <input type="search" id="search-service" placeholder="Ketik nama layanan...">
+            </div>
+            <div class="field" style="flex:0 0 auto">
+              <label>&nbsp;</label>
+              <button class="btn secondary" id="reload-services">Muat Ulang</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Layanan</th>
+                  <th>Prefix</th>
+                  <th>Harga</th>
+                  <th>Estimasi Durasi</th>
+                  <th>Antrean Hari Ini</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="services-body">
+                <tr><td colspan="7"><div class="table-empty">Memuat layanan...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="service-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3 id="service-modal-title">Tambah Layanan</h3><p>Layanan akan tampil pada pilihan antrean pelanggan.</p></div>
+        <button class="modal-close" data-close-modal="service-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="service-form">
+        <input type="hidden" id="service-id">
+        <div class="modal-body">
+          <div id="service-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="service-name">Nama Layanan <span class="req">*</span></label>
+              <input type="text" id="service-name" name="name" maxlength="120" placeholder="Contoh: Potong Rambut" required>
+            </div>
+            <div class="field">
+              <label for="service-prefix">Prefix Nomor</label>
+              <input type="text" id="service-prefix" name="prefix" maxlength="5" placeholder="A" style="text-transform:uppercase">
+              <small>Contoh A menghasilkan nomor A-001.</small>
+            </div>
+            <div class="field">
+              <label for="service-duration">Estimasi Durasi (menit) <span class="req">*</span></label>
+              <input type="number" id="service-duration" name="estimated_duration" min="1" max="600" value="15" required>
+            </div>
+            <div class="field">
+              <label for="service-price">Harga (Rp)</label>
+              <input type="number" id="service-price" name="price" min="0" step="500" placeholder="Contoh: 35000">
+              <small>Kosongkan jika harga belum ditentukan.</small>
+            </div>
+            <div class="field full">
+              <label for="service-description">Deskripsi</label>
+              <textarea id="service-description" name="description" maxlength="255" placeholder="Deskripsi singkat layanan"></textarea>
+            </div>
+            <div class="field check full">
+              <input type="checkbox" id="service-active" name="is_active" checked>
+              <label for="service-active">Layanan aktif dan dapat dipilih pelanggan</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="service-modal">Batal</button>
+          <button type="submit" class="btn primary" id="service-submit">Simpan Layanan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/services.js?v=20261130-5"></script>
+</body>
+</html>

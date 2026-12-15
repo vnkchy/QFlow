@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Akun Saya - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="account" data-roles="SUPER_ADMIN,BUSINESS_ADMIN"
+      data-title="Akun Saya" data-subtitle="Kelola akun login Anda">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Akun Saya</h2>
+            <p>Ubah nama, email, nomor telepon, atau password akun yang sedang login.</p>
+          </div>
+        </div>
+
+        <div class="grid-2 equal">
+          <section class="card">
+            <div class="card-header">
+              <div><h3>Informasi Akun</h3><p>Email dan password digunakan untuk masuk ke QFlow</p></div>
+            </div>
+            <form id="account-form">
+              <div class="card-body">
+                <div id="account-alert" class="alert error hidden"></div>
+                <div class="form-grid">
+                  <div class="field full">
+                    <label for="account-name">Nama <span class="req">*</span></label>
+                    <input type="text" id="account-name" maxlength="120" required>
+                  </div>
+                  <div class="field">
+                    <label for="account-email">Email <span class="req">*</span></label>
+                    <input type="email" id="account-email" maxlength="160" required>
+                  </div>
+                  <div class="field">
+                    <label for="account-phone">No. Telepon</label>
+                    <input type="text" id="account-phone" maxlength="30" placeholder="08xxxxxxxxxx">
+                  </div>
+                  <div class="field full">
+                    <label for="account-role">Role</label>
+                    <input type="text" id="account-role" disabled>
+                  </div>
+                  <div class="field full">
+                    <label for="account-current">Password Saat Ini</label>
+                    <input type="password" id="account-current" autocomplete="current-password" placeholder="Wajib diisi jika mengubah email atau password">
+                    <small>Kosongkan jika hanya mengubah nama atau nomor telepon.</small>
+                  </div>
+                  <div class="field">
+                    <label for="account-new">Password Baru</label>
+                    <input type="password" id="account-new" minlength="8" autocomplete="new-password" placeholder="Minimal 8 karakter">
+                  </div>
+                  <div class="field">
+                    <label for="account-confirm">Konfirmasi Password Baru</label>
+                    <input type="password" id="account-confirm" minlength="8" autocomplete="new-password" placeholder="Ulangi password baru">
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer" style="padding-top:0">
+                <button type="submit" class="btn primary" id="account-submit">Simpan Perubahan</button>
+              </div>
+            </form>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-header"><div><h3>Bantuan Akun</h3><p>Jika akun atau password terlupa</p></div></div>
+              <div class="card-body">
+                <div class="alert info">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                  <div>Lupa akun atau password? Minta Super Admin mereset akun Anda dari menu <strong>Petugas</strong>. Admin usaha juga dapat mereset akun petugas dari menu yang sama.</div>
+                </div>
+                <div class="detail-grid mt-16">
+                  <div class="detail-item"><span>Role</span><strong id="account-meta-role">-</strong></div>
+                  <div class="detail-item"><span>Usaha</span><strong id="account-meta-business">-</strong></div>
+                </div>
+              </div>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/account.js?v=20261130-5"></script>
+</body>
+</html>

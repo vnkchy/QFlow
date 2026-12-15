@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Daftar Usaha - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="businesses" data-roles="SUPER_ADMIN"
+      data-title="Daftar Usaha" data-subtitle="Kelola seluruh usaha pada platform QFlow">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Daftar Usaha</h2>
+            <p>Pilih usaha untuk mengelola layanan, petugas, loket, dan antreannya.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="add-business-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Tambah Usaha
+            </button>
+          </div>
+        </div>
+
+        <div class="alert info mb-20">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <div>Sebagai Super Admin, Anda dapat mengelola seluruh usaha. Pilih <strong>Kelola</strong> pada salah satu usaha untuk membuka dashboard operasionalnya.</div>
+        </div>
+
+        <div class="business-grid" id="business-grid">
+          <div class="card"><div class="table-empty">Memuat daftar usaha...</div></div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="business-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3 id="business-modal-title">Tambah Usaha</h3><p>Usaha baru akan memiliki data yang terpisah dari usaha lain.</p></div>
+        <button class="modal-close" data-close-modal="business-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="business-form">
+        <input type="hidden" id="business-id">
+        <div class="modal-body">
+          <div id="business-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="business-name">Nama Usaha <span class="req">*</span></label>
+              <input type="text" id="business-name" maxlength="120" placeholder="Contoh: Klinik Sehat" required>
+            </div>
+            <div class="field">
+              <label for="business-phone">No. Telepon</label>
+              <input type="text" id="business-phone" maxlength="30" placeholder="021-xxxxxxx">
+            </div>
+            <div class="field">
+              <label for="business-timezone">Zona Waktu</label>
+              <input type="text" id="business-timezone" maxlength="60" value="Asia/Jakarta">
+            </div>
+            <div class="field full">
+              <label for="business-address">Alamat</label>
+              <input type="text" id="business-address" maxlength="255" placeholder="Alamat lengkap usaha">
+            </div>
+            <div class="field full">
+              <label for="business-description">Deskripsi</label>
+              <textarea id="business-description" maxlength="1000" placeholder="Deskripsi singkat usaha"></textarea>
+            </div>
+            <div class="field check full" id="business-active-wrap">
+              <input type="checkbox" id="business-active" checked>
+              <label for="business-active">Usaha aktif</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="business-modal">Batal</button>
+          <button type="submit" class="btn primary" id="business-submit">Simpan Usaha</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/businesses.js?v=20261130-5"></script>
+</body>
+</html>

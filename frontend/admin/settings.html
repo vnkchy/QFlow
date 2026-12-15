@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pengaturan - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="settings" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Pengaturan" data-subtitle="Informasi usaha dan jam operasional">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Pengaturan Usaha</h2>
+            <p>Perbarui identitas usaha dan jam operasional yang tampil pada aplikasi pelanggan.</p>
+          </div>
+        </div>
+
+        <div class="grid-2 equal">
+          <section class="card">
+            <div class="card-header"><div><h3>Informasi Usaha</h3><p>Data dasar yang digunakan di seluruh platform</p></div></div>
+            <form id="business-form">
+              <div class="card-body">
+                <div id="business-alert" class="alert error hidden"></div>
+                <div class="form-grid">
+                  <div class="field full">
+                    <label for="business-name">Nama Usaha <span class="req">*</span></label>
+                    <input type="text" id="business-name" maxlength="120" required>
+                  </div>
+                  <div class="field">
+                    <label for="business-phone">No. Telepon</label>
+                    <input type="text" id="business-phone" maxlength="30" placeholder="021-xxxxxxx">
+                  </div>
+                  <div class="field">
+                    <label for="business-timezone">Zona Waktu</label>
+                    <input type="text" id="business-timezone" maxlength="60" placeholder="Asia/Jakarta">
+                  </div>
+                  <div class="field full">
+                    <label for="business-address">Alamat</label>
+                    <input type="text" id="business-address" maxlength="255" placeholder="Alamat lengkap usaha">
+                  </div>
+                  <div class="field full">
+                    <label for="business-logo">URL Logo</label>
+                    <input type="text" id="business-logo" maxlength="255" placeholder="https://... (opsional)">
+                  </div>
+                  <div class="field full">
+                    <label for="business-description">Deskripsi</label>
+                    <textarea id="business-description" maxlength="1000" placeholder="Deskripsi singkat usaha"></textarea>
+                  </div>
+                  <div class="field check full hidden" id="business-active-wrap">
+                    <input type="checkbox" id="business-active">
+                    <label for="business-active">Usaha aktif dan dapat menerima antrean</label>
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer" style="padding-top:0">
+                <button type="submit" class="btn primary" id="business-submit">Simpan Informasi</button>
+              </div>
+            </form>
+          </section>
+
+          <div class="stack">
+            <section class="card">
+              <div class="card-header"><div><h3>Identitas Platform</h3><p>Informasi teknis usaha</p></div></div>
+              <div class="card-body">
+                <div class="detail-grid">
+                  <div class="detail-item"><span>Business ID</span><strong id="meta-id">-</strong></div>
+                  <div class="detail-item"><span>Slug</span><strong id="meta-slug">-</strong></div>
+                  <div class="detail-item"><span>Status</span><strong id="meta-status">-</strong></div>
+                  <div class="detail-item"><span>Dibuat</span><strong id="meta-created">-</strong></div>
+                </div>
+                <div class="alert info mt-16">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+                  <div>Data antrean setiap usaha terpisah berdasarkan <span class="mono">business_id</span>. Perubahan hanya berlaku untuk usaha ini.</div>
+                </div>
+              </div>
+            </section>
+
+            <section class="card">
+              <div class="card-header"><div><h3>Jam Operasional</h3><p>Tampil pada informasi usaha pelanggan</p></div></div>
+              <form id="hours-form">
+                <div class="card-body">
+                  <div id="hours-alert" class="alert error hidden"></div>
+                  <div class="table-wrap">
+                    <table class="data-table" style="min-width:420px">
+                      <thead><tr><th>Hari</th><th>Tutup</th><th>Buka</th><th>Tutup</th></tr></thead>
+                      <tbody id="hours-body"></tbody>
+                    </table>
+                  </div>
+                </div>
+                <div class="modal-footer" style="padding-top:0">
+                  <button type="submit" class="btn primary" id="hours-submit">Simpan Jam Operasional</button>
+                </div>
+              </form>
+            </section>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/settings.js?v=20261130-5"></script>
+</body>
+</html>

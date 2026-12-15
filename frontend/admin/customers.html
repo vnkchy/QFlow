@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pelanggan - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="customers" data-roles="SUPER_ADMIN,BUSINESS_ADMIN"
+      data-title="Pelanggan" data-subtitle="Kelola akun pelanggan yang terhubung dengan usaha">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Akun Pelanggan</h2>
+            <p>Perbarui nama, email, nomor telepon, atau reset password pelanggan.</p>
+          </div>
+        </div>
+
+        <div class="alert info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <div>Admin usaha hanya melihat pelanggan yang pernah mengambil antrean di usaha ini. Super admin dapat melihat seluruh pelanggan atau memfilter berdasarkan usaha aktif.</div>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field wide">
+              <label for="search-customers">Cari pelanggan</label>
+              <input type="search" id="search-customers" placeholder="Nama, email, atau nomor telepon...">
+            </div>
+            <div class="field" style="flex:0 0 auto">
+              <label>&nbsp;</label>
+              <button class="btn secondary" id="reload-customers">Muat Ulang</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Email</th>
+                  <th>Telepon</th>
+                  <th>Antrean</th>
+                  <th>Terakhir</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="customers-body">
+                <tr><td colspan="7"><div class="table-empty">Memuat pelanggan...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="customer-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3>Edit Akun Pelanggan</h3><p>Perubahan berlaku untuk akun pelanggan di seluruh QFlow.</p></div>
+        <button class="modal-close" data-close-modal="customer-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="customer-form">
+        <input type="hidden" id="customer-id">
+        <div class="modal-body">
+          <div id="customer-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="customer-name">Nama Lengkap <span class="req">*</span></label>
+              <input type="text" id="customer-name" maxlength="120" placeholder="Nama pelanggan" required>
+            </div>
+            <div class="field">
+              <label for="customer-email">Email <span class="req">*</span></label>
+              <input type="email" id="customer-email" maxlength="160" placeholder="pelanggan@email.com" required>
+            </div>
+            <div class="field">
+              <label for="customer-phone">No. Telepon</label>
+              <input type="text" id="customer-phone" maxlength="30" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="field full">
+              <label for="customer-password">Password Baru</label>
+              <input type="password" id="customer-password" minlength="8" placeholder="Kosongkan jika tidak diubah" autocomplete="new-password">
+              <small>Isi minimal 8 karakter untuk mereset password pelanggan.</small>
+            </div>
+            <div class="field check full hidden" id="customer-active-wrap">
+              <input type="checkbox" id="customer-active">
+              <label for="customer-active">Akun aktif dan dapat login</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="customer-modal">Batal</button>
+          <button type="submit" class="btn primary" id="customer-submit">Simpan Perubahan</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/customers.js?v=20261130-5"></script>
+</body>
+</html>

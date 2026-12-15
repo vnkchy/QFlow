@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Konsol Petugas - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body class="staff-page">
+  <header class="staff-topbar">
+    <div class="brand">
+      <img src="/assets/logo.svg" alt="QFlow">
+      <div><strong>QFlow</strong><span>Konsol Petugas</span></div>
+    </div>
+    <div class="spacer"></div>
+    <div class="staff-clock" id="staff-clock">--:--:--</div>
+    <button class="btn secondary sm" id="walkin-btn" title="Ambil Antrean" aria-label="Ambil Antrean">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      <span class="btn-label">Ambil Antrean</span>
+    </button>
+    <div class="staff-user">
+      <div style="text-align:right">
+        <strong id="staff-name">Memuat...</strong>
+        <span id="staff-counter">Loket -</span>
+      </div>
+      <div class="avatar" id="staff-avatar">Q</div>
+    </div>
+    <button class="icon-btn" id="staff-logout" title="Keluar" aria-label="Keluar">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+    </button>
+  </header>
+
+  <main class="staff-content">
+    <div id="counter-warning" class="alert warning hidden mb-16"></div>
+
+    <section class="staff-hero">
+      <div class="staff-hero-main">
+        <div class="eyebrow" id="active-eyebrow">Siap Melayani</div>
+        <div class="now-code" id="active-code">---</div>
+        <div class="now-service" id="active-service">Belum ada antrean aktif</div>
+        <div class="now-customer" id="active-customer"></div>
+      </div>
+      <div class="staff-hero-side">
+        <div class="staff-timer" id="active-timer">--:--</div>
+        <div class="staff-timer-label" id="active-timer-label">Menunggu antrean</div>
+        <div id="active-status"></div>
+      </div>
+      <div class="staff-actions" id="active-actions"></div>
+    </section>
+
+    <div class="staff-stat-grid mt-16">
+      <div class="staff-stat"><span>Menunggu</span><strong id="staff-waiting-count">0</strong></div>
+      <div class="staff-stat"><span>Dilewati</span><strong id="staff-skipped-count">0</strong></div>
+      <div class="staff-stat"><span>Selesai Hari Ini</span><strong id="staff-completed-count">0</strong></div>
+    </div>
+
+    <div class="staff-grid">
+      <section class="card">
+        <div class="card-header">
+          <div><h3>Antrean Menunggu</h3><p>Urutan FIFO berdasarkan waktu pengambilan nomor</p></div>
+          <div class="flex gap-8 items-center wrap">
+            <select id="service-filter" class="topbar-select" aria-label="Filter layanan">
+              <option value="">Semua layanan</option>
+            </select>
+            <button class="btn primary sm" id="call-next-btn">Panggil Berikutnya</button>
+          </div>
+        </div>
+        <div class="card-body tight queue-list" id="waiting-list">
+          <div class="table-empty">Memuat antrean...</div>
+        </div>
+      </section>
+
+      <div class="stack">
+        <section class="card">
+          <div class="card-header">
+            <div><h3>Antrean Terlewat</h3><p>Panggil kembali satu kali setelah antrean reguler selesai</p></div>
+          </div>
+          <div class="card-body tight queue-list" id="skipped-list">
+            <div class="table-empty">Memuat antrean...</div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-header"><div><h3>Layanan Usaha</h3><p>Daftar layanan yang dapat dilayani</p></div></div>
+          <div class="card-body">
+            <div class="chip-list" id="services-chips">
+              <span class="text-muted">Memuat layanan...</span>
+            </div>
+            <div class="alert info staff-note">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+              <div>Pelanggan memiliki waktu 2 menit setelah dipanggil. Pemanggilan ulang hanya satu kali dengan waktu 1 menit sebelum antrean dilewati.</div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <div class="modal-backdrop" id="walkin-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3>Ambil Antrean Walk-in</h3><p>Buat nomor antrean untuk pelanggan yang datang langsung.</p></div>
+        <button class="modal-close" data-close-modal="walkin-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="walkin-form">
+        <div class="modal-body">
+          <div id="walkin-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="walkin-service">Layanan <span class="req">*</span></label>
+              <select id="walkin-service" name="service_id" required></select>
+            </div>
+            <div class="field">
+              <label for="walkin-name">Nama Pelanggan</label>
+              <input type="text" id="walkin-name" name="customer_name" maxlength="120" placeholder="Nama pelanggan">
+            </div>
+            <div class="field">
+              <label for="walkin-phone">No. Telepon</label>
+              <input type="text" id="walkin-phone" name="customer_phone" maxlength="30" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="field full">
+              <label for="walkin-notes">Catatan</label>
+              <textarea id="walkin-notes" name="notes" maxlength="255" placeholder="Catatan tambahan (opsional)"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="walkin-modal">Batal</button>
+          <button type="submit" class="btn primary" id="walkin-submit">Buat Antrean</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/staff-console.js?v=20261130-5"></script>
+</body>
+</html>

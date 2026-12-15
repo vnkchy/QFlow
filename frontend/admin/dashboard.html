@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="dashboard" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Dashboard" data-subtitle="Ringkasan aktivitas antrean dan pelayanan">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Ringkasan Hari Ini</h2>
+            <p id="dashboard-date">Memuat data antrean...</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn secondary" id="refresh-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              Muat Ulang
+            </button>
+            <button class="btn primary" id="add-queue-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
+              Ambil Antrean
+            </button>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </div>
+            <div class="stat-info"><span>Total Pelanggan</span><strong id="stat-total">0</strong><small>antrean hari ini</small></div>
+          </div>
+          <div class="stat-card amber">
+            <div class="stat-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+            </div>
+            <div class="stat-info"><span>Menunggu</span><strong id="stat-waiting">0</strong><small>belum dipanggil</small></div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11v2a1 1 0 0 0 1 1h2l4 4V6L6 10H4a1 1 0 0 0-1 1z"/><path d="M15 9a3 3 0 0 1 0 6M18 6a7 7 0 0 1 0 12"/></svg>
+            </div>
+            <div class="stat-info"><span>Dipanggil</span><strong id="stat-called">0</strong><small>menunggu kehadiran</small></div>
+          </div>
+          <div class="stat-card indigo">
+            <div class="stat-icon indigo">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 4 14 8-14 8z"/></svg>
+            </div>
+            <div class="stat-info"><span>Dilayani</span><strong id="stat-serving">0</strong><small>sedang diproses</small></div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </div>
+            <div class="stat-info"><span>Selesai</span><strong id="stat-completed">0</strong><small id="stat-avg">-</small></div>
+          </div>
+          <div class="stat-card orange">
+            <div class="stat-icon orange">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4l10 8-10 8z"/><path d="M19 5v14"/></svg>
+            </div>
+            <div class="stat-info"><span>Dilewati</span><strong id="stat-skipped">0</strong><small>perlu dipanggil ulang</small></div>
+          </div>
+          <div class="stat-card red">
+            <div class="stat-icon red">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/></svg>
+            </div>
+            <div class="stat-info"><span>Dibatalkan</span><strong id="stat-cancelled">0</strong><small>tidak dilayani</small></div>
+          </div>
+        </div>
+
+        <div class="grid-2 mb-20">
+          <section class="card">
+            <div class="card-header">
+              <div><h3>Tren Antrean 7 Hari</h3><p>Perbandingan total antrean dan pelayanan selesai</p></div>
+              <div class="chart-legend">
+                <span><i style="background:#2563eb"></i>Total</span>
+                <span><i style="background:#bfdbfe"></i>Selesai</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="chart" class="bar-chart"></div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div><h3>Status Loket</h3><p>Petugas dan antrean aktif</p></div>
+              <a class="btn ghost sm" href="/admin/counters.html">Kelola</a>
+            </div>
+            <div class="card-body tight" id="counter-list">
+              <div class="table-empty">Memuat loket...</div>
+            </div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="card">
+            <div class="card-header">
+              <div><h3>Antrean Terbaru</h3><p>8 antrean terakhir hari ini</p></div>
+              <a class="btn ghost sm" href="/admin/queues.html">Lihat semua</a>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr><th>Nomor</th><th>Layanan</th><th>Status</th><th>Loket</th><th>Waktu</th></tr>
+                </thead>
+                <tbody id="recent-body">
+                  <tr><td colspan="5"><div class="table-empty">Memuat antrean...</div></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-header">
+              <div><h3>Layanan Terpopuler</h3><p>Jumlah antrean per layanan hari ini</p></div>
+            </div>
+            <div class="card-body tight" id="top-services">
+              <div class="table-empty">Memuat data...</div>
+            </div>
+          </section>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="queue-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3>Ambil Antrean Baru</h3><p>Buat nomor antrean untuk pelanggan walk-in.</p></div>
+        <button class="modal-close" data-close-modal="queue-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="queue-form">
+        <div class="modal-body">
+          <div id="queue-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field full">
+              <label for="queue-service">Layanan <span class="req">*</span></label>
+              <select id="queue-service" name="service_id" required></select>
+            </div>
+            <div class="field">
+              <label for="queue-name">Nama Pelanggan</label>
+              <input type="text" id="queue-name" name="customer_name" placeholder="Contoh: Budi" maxlength="120">
+            </div>
+            <div class="field">
+              <label for="queue-phone">No. Telepon</label>
+              <input type="text" id="queue-phone" name="customer_phone" placeholder="08xxxxxxxxxx" maxlength="30">
+            </div>
+            <div class="field full">
+              <label for="queue-notes">Catatan</label>
+              <textarea id="queue-notes" name="notes" maxlength="255" placeholder="Catatan tambahan (opsional)"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="queue-modal">Batal</button>
+          <button type="submit" class="btn primary" id="queue-submit">Buat Antrean</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/dashboard.js?v=20261130-5"></script>
+</body>
+</html>

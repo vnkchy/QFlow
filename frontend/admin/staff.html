@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Petugas - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261130-5">
+</head>
+<body data-shell="admin" data-page="staff" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Petugas" data-subtitle="Kelola akun petugas dan penugasan loket">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Manajemen Petugas</h2>
+            <p>Tambahkan petugas, atur hak akses, dan tugaskan ke loket pelayanan.</p>
+          </div>
+          <div class="page-actions">
+            <button class="btn primary" id="add-staff-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Tambah Petugas
+            </button>
+          </div>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field wide">
+              <label for="search-staff">Cari petugas</label>
+              <input type="search" id="search-staff" placeholder="Nama atau email...">
+            </div>
+            <div class="field">
+              <label for="filter-role">Role</label>
+              <select id="filter-role">
+                <option value="">Semua role</option>
+                <option value="STAFF">Petugas</option>
+                <option value="BUSINESS_ADMIN">Admin Usaha</option>
+              </select>
+            </div>
+            <div class="field" style="flex:0 0 auto">
+              <label>&nbsp;</label>
+              <button class="btn secondary" id="reload-staff">Muat Ulang</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Nama</th>
+                  <th>Email</th>
+                  <th>Telepon</th>
+                  <th>Role</th>
+                  <th>Loket</th>
+                  <th>Status</th>
+                  <th class="text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="staff-body">
+                <tr><td colspan="7"><div class="table-empty">Memuat petugas...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="staff-modal" hidden>
+    <div class="modal">
+      <div class="modal-header">
+        <div><h3 id="staff-modal-title">Tambah Petugas</h3><p>Petugas dapat mengakses konsol antrean sesuai loket yang ditugaskan.</p></div>
+        <button class="modal-close" data-close-modal="staff-modal" aria-label="Tutup">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <form id="staff-form">
+        <input type="hidden" id="staff-id">
+        <div class="modal-body">
+          <div id="staff-alert" class="alert error hidden"></div>
+          <div class="form-grid">
+            <div class="field">
+              <label for="staff-name">Nama Lengkap <span class="req">*</span></label>
+              <input type="text" id="staff-name" name="name" maxlength="120" placeholder="Nama petugas" required>
+            </div>
+            <div class="field">
+              <label for="staff-role">Role <span class="req">*</span></label>
+              <select id="staff-role" name="role" required>
+                <option value="STAFF">Petugas</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="staff-email">Email <span class="req">*</span></label>
+              <input type="email" id="staff-email" name="email" maxlength="160" placeholder="petugas@usaha.com" required>
+            </div>
+            <div class="field">
+              <label for="staff-phone">No. Telepon</label>
+              <input type="text" id="staff-phone" name="phone" maxlength="30" placeholder="08xxxxxxxxxx">
+            </div>
+            <div class="field">
+              <label for="staff-counter">Loket</label>
+              <select id="staff-counter" name="counter_id">
+                <option value="">Belum ditugaskan</option>
+              </select>
+              <small>Hanya satu petugas aktif per loket.</small>
+            </div>
+            <div class="field">
+              <label for="staff-password">Password <span class="req" id="password-required">*</span></label>
+              <input type="password" id="staff-password" name="password" minlength="8" placeholder="Minimal 8 karakter" autocomplete="new-password">
+              <small id="password-hint">Wajib diisi untuk petugas baru.</small>
+            </div>
+            <div class="field check full">
+              <input type="checkbox" id="staff-active" name="is_active" checked>
+              <label for="staff-active">Akun aktif dan dapat login</label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn secondary" data-close-modal="staff-modal">Batal</button>
+          <button type="submit" class="btn primary" id="staff-submit">Simpan Petugas</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261130-5"></script>
+  <script src="/js/api.js?v=20261130-5"></script>
+  <script src="/js/ui.js?v=20261130-5"></script>
+  <script src="/js/staff-admin.js?v=20261130-5"></script>
+</body>
+</html>
