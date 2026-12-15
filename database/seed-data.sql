@@ -1,0 +1,192 @@
+﻿-- QFlow demo seed data
+-- Import after database/qflow.sql
+USE qflow_db;
+SET FOREIGN_KEY_CHECKS=0;
+-- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
+--
+-- Host: localhost    Database: qflow_db
+-- ------------------------------------------------------
+-- Server version	8.4.3
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `businesses`
+--
+-- WHERE:  id=1
+
+/*!40000 ALTER TABLE `businesses` DISABLE KEYS */;
+INSERT INTO `businesses` (`id`, `name`, `slug`, `logo_url`, `address`, `phone`, `description`, `timezone`, `is_active`, `created_at`, `updated_at`) VALUES (1,'QFlow Barbershop','qflow-barbershop',NULL,NULL,NULL,'Barbershop modern dengan pelayanan cepat dan nyaman.','Asia/Jakarta',1,'2026-11-29 21:12:38','2026-11-30 06:27:17');
+/*!40000 ALTER TABLE `businesses` ENABLE KEYS */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-12-15 16:34:14
+
+-- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
+--
+-- Host: localhost    Database: qflow_db
+-- ------------------------------------------------------
+-- Server version	8.4.3
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `counters`
+--
+-- WHERE:  business_id=1
+
+/*!40000 ALTER TABLE `counters` DISABLE KEYS */;
+INSERT INTO `counters` (`id`, `business_id`, `name`, `code`, `is_active`, `created_at`, `updated_at`) VALUES (1,1,'Loket 1','L1',1,'2026-11-29 21:12:38','2026-11-29 21:12:38'),(2,1,'Loket 2','L2',0,'2026-11-29 21:12:38','2026-11-30 06:27:17');
+/*!40000 ALTER TABLE `counters` ENABLE KEYS */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-12-15 16:34:16
+
+-- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
+--
+-- Host: localhost    Database: qflow_db
+-- ------------------------------------------------------
+-- Server version	8.4.3
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `services`
+--
+-- WHERE:  business_id=1
+
+/*!40000 ALTER TABLE `services` DISABLE KEYS */;
+INSERT INTO `services` (`id`, `business_id`, `name`, `description`, `price`, `estimated_duration`, `prefix`, `is_active`, `created_at`, `updated_at`) VALUES (2,1,'Cuci Rambut','Layanan cuci rambut.',15000.00,15,'B',1,'2026-11-29 21:12:38','2026-12-03 10:22:31'),(4,1,'Cukur Jenggot','Layanan cukur jenggot.',10000.00,20,'D',1,'2026-11-29 21:12:38','2026-12-03 10:22:52'),(3,1,'Potong + Cuci Rambut','Paket potong dan cuci rambut.',40000.00,45,'C',1,'2026-11-29 21:12:38','2026-12-03 10:24:00'),(1,1,'Potong Rambut','Layanan potong rambut.',25000.00,30,'A',1,'2026-11-29 21:12:38','2026-12-03 10:23:22');
+/*!40000 ALTER TABLE `services` ENABLE KEYS */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-12-15 16:34:18
+
+-- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
+--
+-- Host: localhost    Database: qflow_db
+-- ------------------------------------------------------
+-- Server version	8.4.3
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `users`
+--
+-- WHERE:  business_id=1 OR business_id IS NULL
+
+/*!40000 ALTER TABLE `users` DISABLE KEYS */;
+INSERT INTO `users` (`id`, `business_id`, `counter_id`, `name`, `email`, `phone`, `password_hash`, `role`, `is_active`, `created_at`, `updated_at`) VALUES (1,NULL,NULL,'Super Admin','superadmin@qflow.test',NULL,'$2b$10$jgbdkSGRCsWqkPq1KbIH8e0mIvMZIXf9Xqp7TNE9D3mIWyiB9arQS','SUPER_ADMIN',1,'2026-11-29 21:12:38','2026-11-29 21:12:38'),(2,1,NULL,'Admin QFlow Barbershop','admin@qflow.test',NULL,'$2b$10$nYmUzT5BfqvLGGjEcPO4y.EUGfMpN/Xl5YgHuuqQtz7hX8erB6/rW','BUSINESS_ADMIN',1,'2026-11-29 21:12:38','2026-11-29 21:12:38'),(3,1,1,'Petugas 1','staff1@qflow.test',NULL,'$2b$10$RX/dc2KrF3qKZYo88QVY6OKccTUiLWXGJ66AZBraTOssINLFVP47K','STAFF',1,'2026-11-29 21:12:38','2026-11-30 06:27:17'),(4,1,NULL,'Dewi Lestari','staff2@qflow.test',NULL,'$2b$10$7VREsak.LY8tEuHKivhoY.lUccuLLumuxwrtbKeD2JqBkOkrXjp/m','STAFF',0,'2026-11-29 21:12:39','2026-11-30 06:27:17'),(5,NULL,NULL,'Budi Santoso','customer@qflow.test',NULL,'$2b$10$rNVp3HvEhrDtgUHvP2ARPe02rM0JpsRFDOy/.VkX.vncjgTXAVZwS','CUSTOMER',1,'2026-11-29 21:12:39','2026-11-29 21:12:39'),(6,NULL,NULL,'Nauval','lavuandamahum909@gmail.com','085810475301','$2b$10$exCmqIhvdupZuJzucL0bw.5VUWQrYUmGgUkLYJTkYAYZYxLnzLm3i','CUSTOMER',1,'2026-11-30 00:51:18','2026-11-30 22:31:20'),(7,1,NULL,'Admin QFlow Barbershop','admin@qflow.local',NULL,'$2b$10$7EwdYTOPjTo7uHz0ClQj5epzbn0rttctOR2ywaSh0RDcX98c0mzk6','BUSINESS_ADMIN',1,'2026-11-30 06:26:53','2026-11-30 06:26:53'),(10,NULL,NULL,'novall','noval@gmail.com','08564638698','$2b$10$VGxnvdWt6LjZWfZDyWqeDOulVV9BmKtWLREqVuzlXBW6MgiZFA7we','CUSTOMER',1,'2026-12-03 21:22:58','2026-12-03 21:22:58');
+/*!40000 ALTER TABLE `users` ENABLE KEYS */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-12-15 16:34:20
+
+-- MySQL dump 10.13  Distrib 8.4.3, for Win64 (x86_64)
+--
+-- Host: localhost    Database: qflow_db
+-- ------------------------------------------------------
+-- Server version	8.4.3
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!50503 SET NAMES utf8mb4 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `operating_hours`
+--
+-- WHERE:  business_id=1
+
+/*!40000 ALTER TABLE `operating_hours` DISABLE KEYS */;
+INSERT INTO `operating_hours` (`id`, `business_id`, `day_of_week`, `open_time`, `close_time`, `is_closed`) VALUES (1,1,0,'10:00:00','18:00:00',0),(2,1,1,'09:00:00','21:00:00',0),(3,1,2,'09:00:00','21:00:00',0),(4,1,3,'09:00:00','21:00:00',0),(5,1,4,'09:00:00','21:00:00',0),(6,1,5,'09:00:00','21:00:00',0),(7,1,6,'09:00:00','21:00:00',0);
+/*!40000 ALTER TABLE `operating_hours` ENABLE KEYS */;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2026-12-15 16:34:22
+
+
+SET FOREIGN_KEY_CHECKS=1;
+
