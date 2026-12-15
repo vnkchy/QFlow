@@ -164,6 +164,25 @@ Lihat [local-network-setup.md](documentation/local-network-setup.md) untuk firew
 
 Business ID demo adalah `1` (`QFlow Barbershop`).
 
+### Usaha Demo Tambahan
+
+Dijalankan otomatis oleh `npm run seed` (atau impor `database/seed-businesses.sql` untuk database cloud/TiDB).
+
+Semua **admin usaha** memakai password `Admin123!` dan semua **petugas** memakai password `Staff123!`.
+
+| Usaha | Email Admin | Email Petugas |
+| --- | --- | --- |
+| Klinik Kesehatan & Dokter Gigi | `admin.klinik@qflow.test` | `staff.klinik@qflow.test` |
+| Bengkel Motor & Cuci Mobil | `admin.bengkel@qflow.test` | `staff.bengkel@qflow.test` |
+| Kantor Bank & Layanan Publik | `admin.bank@qflow.test` | `staff.bank@qflow.test` |
+| Salon Kecantikan & Beauty Clinic | `admin.salon@qflow.test` | `staff.salon@qflow.test` |
+| Service Center HP & Laptop | `admin.service@qflow.test` | `staff.service@qflow.test` |
+| Restoran & Kafe | `admin.resto@qflow.test` | `staff.resto@qflow.test` |
+| Apotek & Farmasi | `admin.apotek@qflow.test` | `staff.apotek@qflow.test` |
+| Notaris & Konsultan Hukum | `admin.notaris@qflow.test` | `staff.notaris@qflow.test` |
+| Studio Foto & Percetakan | `admin.studio@qflow.test` | `staff.studio@qflow.test` |
+| Klinik Hewan & Pet Shop | `admin.pethealth@qflow.test` | `staff.pethealth@qflow.test` |
+
 > Ganti seluruh akun dan password demo sebelum digunakan di lingkungan nyata. Akun operasional lokal tidak ditulis di README; setelah login, ubah password melalui menu **Akun Saya**.
 
 ## Peran Pengguna

@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const { pool } = require('../src/config/db');
+const { EXTRA_BUSINESSES, ADMIN_PASSWORD, STAFF_PASSWORD } = require('./business-catalog');
 
 const CREDENTIALS = [
   { name: 'Super Admin', email: 'superadmin@qflow.test', password: 'Super123!', role: 'SUPER_ADMIN', counter: null },
@@ -295,6 +296,93 @@ async function seedDemoQueues(conn, businessId, services, counters, users) {
   console.log('[seed] demo queue history created');
 }
 
+async function ensureCatalogUser(conn, businessId, user) {
+  const [existing] = await conn.query('SELECT id FROM users WHERE email = ? LIMIT 1', [user.email]);
+  if (existing.length > 0) return existing[0].id;
+  const hash = await bcrypt.hash(user.password, 10);
+  const [result] = await conn.query(
+    `INSERT INTO users (business_id, counter_id, name, email, phone, password_hash, role, is_active)
+     VALUES (?, ?, ?, ?, ?, ?, ?, 1)`,
+    [businessId, user.counterId, user.name, user.email, null, hash, user.role]
+  );
+  return result.insertId;
+}
+
+async function ensureCatalogBusinesses(conn) {
+  const created = [];
+  for (const def of EXTRA_BUSINESSES) {
+    const [rows] = await conn.query('SELECT id FROM businesses WHERE slug = ? LIMIT 1', [def.slug]);
+    let businessId;
+    if (rows.length > 0) {
+      businessId = rows[0].id;
+    } else {
+      const [result] = await conn.query(
+        `INSERT INTO businesses (name, slug, logo_url, address, phone, description, timezone, is_active)
+         VALUES (?, ?, NULL, ?, ?, ?, 'Asia/Jakarta', 1)`,
+        [def.name, def.slug, def.address || null, def.phone || null, def.description || null]
+      );
+      businessId = result.insertId;
+      created.push(def.name);
+    }
+
+    for (const service of def.services) {
+      await conn.query(
+        `INSERT INTO services (business_id, name, description, price, estimated_duration, prefix, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, 1)
+         ON DUPLICATE KEY UPDATE description = VALUES(description),
+                                 price = VALUES(price),
+                                 estimated_duration = VALUES(estimated_duration),
+                                 prefix = VALUES(prefix)`,
+        [businessId, service.name, service.description || null, service.price ?? null, service.duration, service.prefix]
+      );
+    }
+
+    const counterMap = new Map();
+    for (const counter of def.counters) {
+      await conn.query(
+        `INSERT INTO counters (business_id, name, code, is_active)
+         VALUES (?, ?, ?, 1)
+         ON DUPLICATE KEY UPDATE code = VALUES(code)`,
+        [businessId, counter.name, counter.code]
+      );
+      const [counterRows] = await conn.query(
+        'SELECT id FROM counters WHERE business_id = ? AND name = ? LIMIT 1',
+        [businessId, counter.name]
+      );
+      counterMap.set(counter.name, counterRows[0].id);
+    }
+
+    for (let day = 0; day <= 6; day += 1) {
+      const isSunday = day === 0;
+      await conn.query(
+        `INSERT INTO operating_hours (business_id, day_of_week, open_time, close_time, is_closed)
+         VALUES (?, ?, ?, ?, 0)
+         ON DUPLICATE KEY UPDATE open_time = VALUES(open_time), close_time = VALUES(close_time)`,
+        [businessId, day, isSunday ? '10:00:00' : '08:00:00', isSunday ? '18:00:00' : '21:00:00']
+      );
+    }
+
+    await ensureCatalogUser(conn, businessId, {
+      name: def.admin.name,
+      email: def.admin.email,
+      role: 'BUSINESS_ADMIN',
+      password: ADMIN_PASSWORD,
+      counterId: null
+    });
+
+    for (const staff of def.staff) {
+      await ensureCatalogUser(conn, businessId, {
+        name: staff.name,
+        email: staff.email,
+        role: 'STAFF',
+        password: STAFF_PASSWORD,
+        counterId: staff.counter ? counterMap.get(staff.counter) : null
+      });
+    }
+  }
+  return created;
+}
+
 async function main() {
   const conn = await pool.getConnection();
   try {
@@ -310,6 +398,7 @@ async function main() {
     const users = await ensureUsers(conn, businessId, counters);
     await ensureOperatingHours(conn, businessId);
     await seedDemoQueues(conn, businessId, services, counters, users);
+    const createdBusinesses = await ensureCatalogBusinesses(conn);
     await conn.commit();
 
     console.log('');
@@ -319,6 +408,12 @@ async function main() {
     }
     console.log('');
     console.log(`Business ID: ${businessId}`);
+    if (createdBusinesses.length > 0) {
+      console.log(`[seed] ${createdBusinesses.length} usaha katalog dibuat:`);
+      for (const name of createdBusinesses) console.log(`  - ${name}`);
+    } else {
+      console.log('[seed] seluruh usaha katalog sudah ada');
+    }
   } catch (error) {
     try {
       await conn.rollback();
