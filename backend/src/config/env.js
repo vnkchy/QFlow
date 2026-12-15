@@ -23,7 +23,8 @@ module.exports = {
     database: process.env.DB_NAME || 'qflow_db',
     ssl: bool(process.env.DB_SSL, false),
     sslCa: process.env.DB_SSL_CA || '',
-    sslCaBase64: process.env.DB_SSL_CA_BASE64 || ''
+    sslCaBase64: process.env.DB_SSL_CA_BASE64 || '',
+    sslRejectUnauthorized: bool(process.env.DB_SSL_REJECT_UNAUTHORIZED, true)
   },
   jwt: {
     secret: process.env.JWT_SECRET || 'qflow-development-secret-change-me',

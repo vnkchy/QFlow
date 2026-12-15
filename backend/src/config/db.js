@@ -11,7 +11,7 @@ function buildSslConfig() {
 
   return {
     minVersion: 'TLSv1.2',
-    rejectUnauthorized: true,
+    rejectUnauthorized: env.db.sslRejectUnauthorized,
     ...(ca ? { ca } : {})
   };
 }
