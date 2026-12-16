@@ -20,7 +20,8 @@ async function authenticate(req, res, next) {
     }
 
     const rows = await query(
-      `SELECT u.*, b.name AS business_name, b.is_active AS business_active,
+      `SELECT u.*, b.name AS business_name, b.timezone AS business_timezone,
+              b.is_active AS business_active,
               c.name AS counter_name, c.is_active AS counter_active
          FROM users u
          LEFT JOIN businesses b ON b.id = u.business_id

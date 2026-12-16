@@ -54,39 +54,119 @@
       .replace(/'/g, '&#039;');
   }
 
+  function displayTimeZone() {
+    try {
+      const user = window.Auth && typeof Auth.user === 'function' ? Auth.user() : null;
+      if (user && user.business_timezone) return user.business_timezone;
+    } catch (error) {
+      // ignore storage issues
+    }
+    return (window.QFLOW_CONFIG && window.QFLOW_CONFIG.TIMEZONE) || 'Asia/Jakarta';
+  }
+
+  function timeZoneOffsetMs(date, timeZone) {
+    try {
+      const parts = new Intl.DateTimeFormat('en-US', {
+        timeZone,
+        hourCycle: 'h23',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+        second: '2-digit'
+      }).formatToParts(date);
+      const map = {};
+      for (const part of parts) {
+        if (part.type !== 'literal') map[part.type] = part.value;
+      }
+      const asUTC = Date.UTC(
+        Number(map.year),
+        Number(map.month) - 1,
+        Number(map.day),
+        Number(map.hour),
+        Number(map.minute),
+        Number(map.second)
+      );
+      return asUTC - date.getTime();
+    } catch (error) {
+      return 0;
+    }
+  }
+
+  function zonedTimeToDate(parts, timeZone) {
+    const { year, month, day, hour = 0, minute = 0, second = 0 } = parts;
+    const utcGuess = Date.UTC(year, month - 1, day, hour, minute, second);
+    let result = new Date(utcGuess - timeZoneOffsetMs(new Date(utcGuess), timeZone));
+    result = new Date(utcGuess - timeZoneOffsetMs(result, timeZone));
+    return result;
+  }
+
   function parseDate(value) {
     if (!value) return null;
     if (value instanceof Date) return value;
-    const text = String(value);
-    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) return new Date(`${text}T00:00:00`);
-    return new Date(text.replace(' ', 'T'));
+    const text = String(value).trim();
+    const timeZone = displayTimeZone();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+      const [year, month, day] = text.split('-').map(Number);
+      return zonedTimeToDate({ year, month, day, hour: 12 }, timeZone);
+    }
+    if (/([zZ]|[+-]\d{2}:?\d{2})$/.test(text)) return new Date(text.replace(' ', 'T'));
+    const match = text.replace(' ', 'T').match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/);
+    if (!match) return new Date(text);
+    return zonedTimeToDate({
+      year: Number(match[1]),
+      month: Number(match[2]),
+      day: Number(match[3]),
+      hour: Number(match[4]),
+      minute: Number(match[5]),
+      second: Number(match[6] || 0)
+    }, timeZone);
   }
 
-  const dateFormatter = new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
-  const timeFormatter = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false });
-  const dateTimeFormatter = new Intl.DateTimeFormat('id-ID', {
-    day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false
-  });
+  const formatterCache = new Map();
+  function getFormatters(timeZone) {
+    let formatters = formatterCache.get(timeZone);
+    if (!formatters) {
+      formatters = {
+        date: new Intl.DateTimeFormat('id-ID', { day: '2-digit', month: 'short', year: 'numeric', timeZone }),
+        time: new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone }),
+        dateTime: new Intl.DateTimeFormat('id-ID', {
+          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false, timeZone
+        })
+      };
+      formatterCache.set(timeZone, formatters);
+    }
+    return formatters;
+  }
 
   function formatDate(value) {
     const date = parseDate(value);
-    return date && !Number.isNaN(date.getTime()) ? dateFormatter.format(date) : '-';
+    return date && !Number.isNaN(date.getTime()) ? getFormatters(displayTimeZone()).date.format(date) : '-';
   }
 
   function formatTime(value) {
     const date = parseDate(value);
-    return date && !Number.isNaN(date.getTime()) ? timeFormatter.format(date) : '-';
+    return date && !Number.isNaN(date.getTime()) ? getFormatters(displayTimeZone()).time.format(date) : '-';
   }
 
   function formatDateTime(value) {
     const date = parseDate(value);
-    return date && !Number.isNaN(date.getTime()) ? dateTimeFormatter.format(date) : '-';
+    return date && !Number.isNaN(date.getTime()) ? getFormatters(displayTimeZone()).dateTime.format(date) : '-';
   }
 
   function todayString() {
-    const date = new Date();
-    date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
-    return date.toISOString().slice(0, 10);
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: displayTimeZone(),
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit'
+    }).formatToParts(new Date());
+    const map = {};
+    for (const part of parts) {
+      if (part.type !== 'literal') map[part.type] = part.value;
+    }
+    return `${map.year}-${map.month}-${map.day}`;
   }
 
   function monthString() {
@@ -95,7 +175,7 @@
 
   function nowTimeLabel() {
     return new Intl.DateTimeFormat('id-ID', {
-      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false
+      hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false, timeZone: displayTimeZone()
     }).format(new Date());
   }
 
@@ -429,6 +509,8 @@
   window.UI = {
     icon,
     escapeHtml,
+    parseDate,
+    displayTimeZone,
     formatDate,
     formatTime,
     formatDateTime,

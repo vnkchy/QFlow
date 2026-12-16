@@ -18,7 +18,7 @@ function signToken(user) {
 
 async function findUserByEmail(emailAddress) {
   const rows = await query(
-    `SELECT u.*, b.name AS business_name, c.name AS counter_name
+      `SELECT u.*, b.name AS business_name, b.timezone AS business_timezone, c.name AS counter_name
        FROM users u
        LEFT JOIN businesses b ON b.id = u.business_id
        LEFT JOIN counters c ON c.id = u.counter_id
@@ -169,7 +169,7 @@ async function updateAccount(req, res) {
   });
 
   const updated = await query(
-    `SELECT u.*, b.name AS business_name, c.name AS counter_name
+      `SELECT u.*, b.name AS business_name, b.timezone AS business_timezone, c.name AS counter_name
        FROM users u
        LEFT JOIN businesses b ON b.id = u.business_id
        LEFT JOIN counters c ON c.id = u.counter_id

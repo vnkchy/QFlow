@@ -4,6 +4,7 @@ function sanitizeUser(row) {
     id: row.id,
     business_id: row.business_id,
     business_name: row.business_name || null,
+    business_timezone: row.business_timezone || null,
     counter_id: row.counter_id,
     counter_name: row.counter_name || null,
     name: row.name,

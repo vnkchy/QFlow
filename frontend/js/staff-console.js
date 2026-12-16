@@ -57,8 +57,7 @@
   }
 
   function parseDate(value) {
-    if (!value) return null;
-    return new Date(String(value).replace(' ', 'T'));
+    return UI.parseDate(value);
   }
 
   function formatCountdown(totalSeconds) {

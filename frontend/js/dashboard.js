@@ -27,8 +27,8 @@
   let servicesLoaded = false;
 
   function weekdayLabel(dateString) {
-    const date = new Date(`${dateString}T00:00:00`);
-    return new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(date);
+    const date = UI.parseDate(dateString);
+    return new Intl.DateTimeFormat('id-ID', { weekday: 'short', timeZone: UI.displayTimeZone() }).format(date);
   }
 
   function renderChart(items) {

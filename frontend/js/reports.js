@@ -41,8 +41,8 @@
 
   function monthLabel(value) {
     if (!value) return '-';
-    const date = new Date(`${value}-01T00:00:00`);
-    return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(date);
+    const date = UI.parseDate(`${value}-01`);
+    return new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric', timeZone: UI.displayTimeZone() }).format(date);
   }
 
   function renderReport(report, mode) {

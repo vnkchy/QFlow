@@ -21,6 +21,23 @@ function buildSslConfig() {
   };
 }
 
+function timezoneOffset(timeZone) {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      timeZoneName: 'longOffset'
+    }).formatToParts(new Date());
+    const zone = parts.find((part) => part.type === 'timeZoneName')?.value || '';
+    const match = zone.match(/GMT([+-]\d{2}:\d{2})/);
+    if (match) return match[1];
+  } catch (error) {
+    // fall through to UTC
+  }
+  return '+00:00';
+}
+
+const dbTimezone = timezoneOffset(env.timezone);
+
 const pool = mysql.createPool({
   host: env.db.host,
   port: env.db.port,
@@ -33,7 +50,13 @@ const pool = mysql.createPool({
   queueLimit: 0,
   charset: 'utf8mb4',
   dateStrings: true,
-  timezone: 'local'
+  timezone: dbTimezone
+});
+
+pool.on('connection', (connection) => {
+  connection.query(`SET time_zone = '${dbTimezone}'`, (error) => {
+    if (error) console.error('[db] failed to set session time_zone:', error.message);
+  });
 });
 
 async function query(sql, params = []) {

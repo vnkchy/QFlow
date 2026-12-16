@@ -11,7 +11,7 @@ const bool = (value, fallback = false) => {
   return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
 };
 
-module.exports = {
+const env = {
   nodeEnv: process.env.NODE_ENV || 'development',
   host: process.env.HOST || '0.0.0.0',
   port: int(process.env.PORT, 3000),
@@ -37,3 +37,7 @@ module.exports = {
   timezone: process.env.APP_TIMEZONE || 'Asia/Jakarta',
   corsOrigin: process.env.CORS_ORIGIN || '*'
 };
+
+process.env.TZ = env.timezone;
+
+module.exports = env;
