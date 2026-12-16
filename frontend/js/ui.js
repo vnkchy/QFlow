@@ -37,7 +37,8 @@
     chevronRight: '<path d="m9 18 6-6-6-6"/>',
     bell: '<path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/>',
     ban: '<circle cx="12" cy="12" r="9"/><path d="m5.6 5.6 12.8 12.8"/>',
-    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>'
+    download: '<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5M12 15V3"/>',
+    star: '<path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/>'
   };
 
   function icon(name, className = '') {
@@ -348,6 +349,7 @@
     items.push({ page: 'customers', href: '/admin/customers.html', label: 'Pelanggan', icon: 'user', section: role === 'SUPER_ADMIN' ? 'Platform' : undefined });
     items.push({ page: 'staff', href: '/admin/staff.html', label: 'Petugas', icon: 'users' });
     items.push({ page: 'counters', href: '/admin/counters.html', label: 'Loket', icon: 'monitor' });
+    items.push({ page: 'reviews', href: '/admin/reviews.html', label: 'Ulasan & Rating', icon: 'star' });
     items.push({ page: 'reports', href: '/admin/reports.html', label: 'Laporan', icon: 'chart' });
     items.push({ page: 'settings', href: '/admin/settings.html', label: 'Pengaturan', icon: 'settings' });
     items.push({ page: 'account', href: '/admin/account.html', label: 'Akun Saya', icon: 'user', section: 'Akun' });

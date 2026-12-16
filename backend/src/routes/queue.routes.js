@@ -50,5 +50,6 @@ router.post(
   asyncHandler(queueController.requeueQueue)
 );
 router.post('/:id/cancel', asyncHandler(queueController.cancelQueue));
+router.post('/:id/review', authorize('CUSTOMER'), asyncHandler(queueController.createReview));
 
 module.exports = router;

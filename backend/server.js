@@ -6,6 +6,7 @@ const env = require('./src/config/env');
 const { testConnection, pool } = require('./src/config/db');
 const apiRoutes = require('./src/routes');
 const { notFound, errorHandler } = require('./src/middleware/errorHandler');
+const reviewService = require('./src/services/reviewService');
 
 const app = express();
 const frontendDir = path.resolve(__dirname, '../frontend');
@@ -88,6 +89,13 @@ async function start() {
     console.error('[db] connection failed:', error.message);
     console.error('Pastikan MySQL berjalan, database sudah diimpor, dan backend/.env benar.');
     process.exit(1);
+  }
+
+  try {
+    await reviewService.ensureReviewsTable();
+    console.log('[db] reviews table ready');
+  } catch (error) {
+    console.error('[db] failed to ensure reviews table:', error.message);
   }
 
   const server = app.listen(env.port, env.host, () => {

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ulasan &amp; Rating - QFlow</title>
+  <link rel="icon" href="/assets/logo.svg">
+  <link rel="stylesheet" href="/css/style.css?v=20261217-1">
+</head>
+<body data-shell="admin" data-page="reviews" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
+      data-title="Ulasan &amp; Rating" data-subtitle="Daftar penilaian dan ulasan pelanggan">
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="sidebar-overlay" id="sidebar-overlay"></div>
+    <div class="main">
+      <header class="topbar" id="topbar"></header>
+      <main class="content">
+        <div class="page-head">
+          <div>
+            <h2>Ulasan &amp; Rating Pelanggan</h2>
+            <p>Penilaian yang dikirim pelanggan setelah antrean mereka selesai.</p>
+          </div>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-card amber">
+            <div class="stat-icon amber">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+            </div>
+            <div class="stat-info"><span>Total Ulasan</span><strong id="review-total">0</strong><small>dari antrean selesai</small></div>
+          </div>
+          <div class="stat-card green">
+            <div class="stat-icon green">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 2.5 2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.52l-5.88 3.09 1.12-6.55L2.48 9.42l6.58-.96z"/></svg>
+            </div>
+            <div class="stat-info"><span>Rata-rata Rating</span><strong id="review-average">0</strong><small>skala 1 - 5</small></div>
+          </div>
+        </div>
+
+        <div class="alert info">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <div>Hanya pelanggan dengan antrean berstatus selesai yang dapat mengirim ulasan. Setiap antrean hanya dapat diulas satu kali melalui aplikasi pelanggan.</div>
+        </div>
+
+        <section class="card">
+          <div class="filter-bar">
+            <div class="field wide">
+              <label for="search-reviews">Cari ulasan</label>
+              <input type="search" id="search-reviews" placeholder="Nama pelanggan, layanan, kode antrean, atau isi ulasan...">
+            </div>
+            <div class="field">
+              <label for="filter-rating">Rating</label>
+              <select id="filter-rating">
+                <option value="">Semua rating</option>
+                <option value="5">5 bintang</option>
+                <option value="4">4 bintang</option>
+                <option value="3">3 bintang</option>
+                <option value="2">2 bintang</option>
+                <option value="1">1 bintang</option>
+              </select>
+            </div>
+            <div class="field" style="flex:0 0 auto">
+              <label>&nbsp;</label>
+              <button class="btn secondary" id="reload-reviews">Muat Ulang</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Pelanggan</th>
+                  <th>Layanan</th>
+                  <th>Antrean</th>
+                  <th>Rating</th>
+                  <th>Ulasan</th>
+                  <th>Tanggal</th>
+                </tr>
+              </thead>
+              <tbody id="reviews-body">
+                <tr><td colspan="6"><div class="table-empty">Memuat ulasan...</div></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack"></div>
+  <script src="/js/config.js?v=20261217-1"></script>
+  <script src="/js/api.js?v=20261217-1"></script>
+  <script src="/js/ui.js?v=20261217-1"></script>
+  <script src="/js/reviews.js?v=20261217-1"></script>
+</body>
+</html>

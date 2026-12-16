@@ -3,6 +3,7 @@ const env = require('../config/env');
 const ApiError = require('../utils/ApiError');
 const { dateInTimezone } = require('../utils/time');
 const { logActivity } = require('../utils/activity');
+const reviewService = require('./reviewService');
 const {
   estimateForQueue,
   estimateForService,
@@ -111,13 +112,15 @@ async function getQueueDetail(queueId, user) {
     row,
     { id: row.service_id, estimated_duration: row.estimated_duration }
   );
+  const review = await reviewService.getReviewForQueue(queueId);
 
   return {
     ...serializeQueue(row),
     ...(row.status === 'WAITING'
       ? estimate
       : { position: 0, estimated_wait_minutes: 0, ahead_count: 0 }),
-    histories
+    histories,
+    review
   };
 }
 

@@ -11,6 +11,7 @@ CREATE DATABASE IF NOT EXISTS qflow_db
 USE qflow_db;
 
 SET FOREIGN_KEY_CHECKS = 0;
+DROP TABLE IF EXISTS reviews;
 DROP TABLE IF EXISTS activity_logs;
 DROP TABLE IF EXISTS queue_histories;
 DROP TABLE IF EXISTS queues;
@@ -252,4 +253,32 @@ CREATE TABLE activity_logs (
   CONSTRAINT fk_activity_logs_user
     FOREIGN KEY (user_id) REFERENCES users (id)
     ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ------------------------------------------------------------
+-- 10. reviews (ulasan & rating pelanggan)
+-- ------------------------------------------------------------
+CREATE TABLE reviews (
+  id          BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+  business_id INT UNSIGNED NOT NULL,
+  queue_id    BIGINT UNSIGNED NOT NULL,
+  customer_id INT UNSIGNED NOT NULL,
+  rating      TINYINT UNSIGNED NOT NULL,
+  comment     VARCHAR(500) NULL,
+  is_visible  TINYINT(1) NOT NULL DEFAULT 1,
+  created_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  PRIMARY KEY (id),
+  UNIQUE KEY uq_reviews_queue (queue_id),
+  KEY idx_reviews_business_created (business_id, created_at),
+  KEY idx_reviews_customer (customer_id),
+  CONSTRAINT fk_reviews_business
+    FOREIGN KEY (business_id) REFERENCES businesses (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_reviews_queue
+    FOREIGN KEY (queue_id) REFERENCES queues (id)
+    ON DELETE CASCADE ON UPDATE CASCADE,
+  CONSTRAINT fk_reviews_customer
+    FOREIGN KEY (customer_id) REFERENCES users (id)
+    ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

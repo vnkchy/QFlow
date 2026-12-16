@@ -10,6 +10,7 @@ router.use('/customers', require('./customer.routes'));
 router.use('/counters', require('./counter.routes'));
 router.use('/queues', require('./queue.routes'));
 router.use('/reports', require('./report.routes'));
+router.use('/reviews', require('./review.routes'));
 router.use('/public', require('./public.routes'));
 
 module.exports = router;

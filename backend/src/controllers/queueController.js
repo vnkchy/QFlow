@@ -1,6 +1,7 @@
 const ApiError = require('../utils/ApiError');
 const { success, created } = require('../utils/response');
 const queueService = require('../services/queueService');
+const reviewService = require('../services/reviewService');
 
 function queueId(req) {
   const id = Number(req.params.id);
@@ -92,6 +93,11 @@ async function cancelQueue(req, res) {
   return success(res, data, 'Antrean dibatalkan');
 }
 
+async function createReview(req, res) {
+  const data = await reviewService.createReview(req.user, queueId(req), req.body || {}, req.ip);
+  return success(res, data, 'Ulasan berhasil dikirim');
+}
+
 async function estimate(req, res) {
   const businessId = req.businessId || req.query.business_id;
   if (!businessId) throw new ApiError(400, 'business_id wajib ditentukan');
@@ -114,5 +120,6 @@ module.exports = {
   skipQueue,
   requeueQueue,
   cancelQueue,
+  createReview,
   estimate
 };
