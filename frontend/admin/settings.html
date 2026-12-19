@@ -6,6 +6,7 @@
   <title>Pengaturan - QFlow</title>
   <link rel="icon" href="/assets/logo.svg">
   <link rel="stylesheet" href="/css/style.css?v=20261217-1">
+  <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyC70BVO9QGcG3rLzPqEeR7PkYm9u8yE3bU&callback=initMap" async defer></script>
 </head>
 <body data-shell="admin" data-page="settings" data-roles="SUPER_ADMIN,BUSINESS_ADMIN" data-requires-business="true"
       data-title="Pengaturan" data-subtitle="Informasi usaha dan jam operasional">
@@ -98,6 +99,8 @@
                     <label for="business-maps-url">Link Google Maps</label>
                     <input type="url" id="business-maps-url" maxlength="500" placeholder="https://maps.google.com/... (opsional)">
                   </div>
+                  <div id="map" style="width:100%;height:300px;margin-top:16px;border:1px dashed var(--slate-300);border-radius:12px;padding:16px;background:#f8f9fa;"></div>
+                  <small class="muted" style="display:block;margin-top:8px">Peta menampilkan lokasi usaha berdasarkan koordinat. Drag marker untuk menyesuaikan posisi.</small>
                   <div class="field">
                     <label for="business-daily-limit">Batas Antrean Harian</label>
                     <input type="number" id="business-daily-limit" min="0" max="10000" step="1" placeholder="Kosong = tanpa batas">

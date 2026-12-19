@@ -282,4 +282,30 @@
   });
 
   load();
-})();
+  initMap();
+  },
+
+  function initMap() {
+    const latitude = parseFloat(els.latitude.value) || -6.2000000;
+    const longitude = parseFloat(els.longitude.value) || 106.8166667;
+
+    const map = new google.maps.Map(document.getElementById('map'), {
+      zoom: 15,
+      center: { lat: latitude, lng: longitude },
+      mapTypeId: google.maps.MapTypeId.ROADMAP,
+    });
+
+    const marker = new google.maps.Marker({
+      position: { lat: latitude, lng: longitude },
+      map: map,
+      draggable: true,
+      title: 'Usaha QFlow',
+    });
+
+    google.maps.event.addListener(marker, 'dragend', (e) => {
+      els.latitude.value = e.latLng.lat().toFixed(7);
+      els.longitude.value = e.latLng.lng().toFixed(7);
+      els.mapsUrl.value = `https://www.google.com/maps/search/?api=1&query=${e.latLng.lat()},${e.latLng.lng()}`;
+    });
+  };
+});
