@@ -331,10 +331,22 @@
     const hasCoordinates = Number.isFinite(latitude) && Number.isFinite(longitude);
     const center = hasCoordinates ? [latitude, longitude] : [-2.5, 118];
     map = L.map(mapEl, { scrollWheelZoom: false }).setView(center, hasCoordinates ? 16 : 5);
-    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const tiles = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
       attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-    }).addTo(map);
+    });
+    // Backend mengirim Referrer-Policy: no-referrer; server tile OSM menolak request tanpa Referer.
+    tiles.createTile = function (coords, done) {
+      const tile = document.createElement('img');
+      tile.referrerPolicy = 'origin';
+      L.DomEvent.on(tile, 'load', L.Util.bind(this._tileOnLoad, this, done, tile));
+      L.DomEvent.on(tile, 'error', L.Util.bind(this._tileOnError, this, done, tile));
+      tile.alt = '';
+      tile.setAttribute('role', 'presentation');
+      tile.src = this.getTileUrl(coords);
+      return tile;
+    };
+    tiles.addTo(map);
     if (hasCoordinates) ensureMarker(latitude, longitude);
     map.on('click', (event) => {
       setCoordinates(event.latlng.lat, event.latlng.lng);
