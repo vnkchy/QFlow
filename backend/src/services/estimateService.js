@@ -84,7 +84,7 @@ async function estimateForService(businessId, service, queueDate) {
   });
 }
 
-async function decorateQueues(rows, businessId) {
+async function decorateBusinessQueues(rows, businessId) {
   if (rows.length === 0) return rows;
 
   const dates = [...new Set(rows.map((row) => row.queue_date))];
@@ -129,6 +129,37 @@ async function decorateQueues(rows, businessId) {
     });
     return { ...result, ...estimate };
   });
+}
+
+async function decorateQueues(rows, businessId = null) {
+  if (rows.length === 0) return rows;
+  if (businessId) {
+    return decorateBusinessQueues(rows, businessId);
+  }
+
+  const byBusiness = new Map();
+  rows.forEach((row, index) => {
+    const key = Number(row.business_id);
+    if (!byBusiness.has(key)) byBusiness.set(key, []);
+    byBusiness.get(key).push({ row, index });
+  });
+
+  if (byBusiness.size === 1) {
+    const [onlyBusinessId] = byBusiness.keys();
+    return decorateBusinessQueues(rows, onlyBusinessId);
+  }
+
+  const results = new Array(rows.length);
+  for (const [bId, entries] of byBusiness.entries()) {
+    const decorated = await decorateBusinessQueues(
+      entries.map((entry) => entry.row),
+      bId
+    );
+    entries.forEach((entry, idx) => {
+      results[entry.index] = decorated[idx];
+    });
+  }
+  return results;
 }
 
 async function estimateForQueue(businessId, queue, service) {

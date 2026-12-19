@@ -3,6 +3,7 @@ const ApiError = require('../utils/ApiError');
 const { success, created } = require('../utils/response');
 const { ensureBusinessAccess } = require('../middleware/auth');
 const { logActivity } = require('../utils/activity');
+const realtimeService = require('../services/realtimeService');
 const { requireFields, optionalString, booleanFlag } = require('../utils/validation');
 
 function businessFromRequest(req, body = {}) {
@@ -17,7 +18,7 @@ async function listCounters(req, res) {
             u.id AS staff_id,
             u.name AS staff_name,
             (SELECT COUNT(*) FROM queues q
-              WHERE q.counter_id = c.id AND q.queue_date = CURDATE()
+              WHERE q.business_id = c.business_id AND q.counter_id = c.id AND q.queue_date = CURDATE()
                 AND q.status IN ('CALLED','SERVING')) AS active_queues
        FROM counters c
        LEFT JOIN users u ON u.counter_id = c.id AND u.role = 'STAFF' AND u.is_active = 1
@@ -54,6 +55,7 @@ async function createCounter(req, res) {
   });
 
   const rows = await query('SELECT * FROM counters WHERE id = ?', [result.insertId]);
+  realtimeService.emitBusinessUpdate(businessId, { action: 'COUNTER_CREATED' });
   return created(res, { ...rows[0], is_active: Boolean(rows[0].is_active) }, 'Loket berhasil dibuat');
 }
 
@@ -90,6 +92,7 @@ async function updateCounter(req, res) {
   });
 
   const rows = await query('SELECT * FROM counters WHERE id = ?', [id]);
+  realtimeService.emitBusinessUpdate(businessId, { action: 'COUNTER_UPDATED' });
   return success(res, { ...rows[0], is_active: Boolean(rows[0].is_active) }, 'Loket diperbarui');
 }
 
@@ -118,6 +121,7 @@ async function deleteCounter(req, res) {
       description: `Loket ${counter.name} dinonaktifkan`,
       ipAddress: req.ip
     });
+    realtimeService.emitBusinessUpdate(businessId, { action: 'COUNTER_DEACTIVATED' });
     return success(res, { id, soft_deleted: true }, 'Loket dinonaktifkan karena masih memiliki data terkait');
   }
 
@@ -131,6 +135,7 @@ async function deleteCounter(req, res) {
     description: `Loket ${counter.name} dihapus`,
     ipAddress: req.ip
   });
+  realtimeService.emitBusinessUpdate(businessId, { action: 'COUNTER_DELETED' });
   return success(res, { id, soft_deleted: false }, 'Loket dihapus');
 }
 

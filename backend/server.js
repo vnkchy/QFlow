@@ -1,5 +1,6 @@
 const path = require('path');
 const os = require('os');
+const http = require('http');
 const express = require('express');
 const cors = require('cors');
 const env = require('./src/config/env');
@@ -7,6 +8,7 @@ const { testConnection, pool } = require('./src/config/db');
 const apiRoutes = require('./src/routes');
 const { notFound, errorHandler } = require('./src/middleware/errorHandler');
 const reviewService = require('./src/services/reviewService');
+const realtimeService = require('./src/services/realtimeService');
 
 const app = express();
 const frontendDir = path.resolve(__dirname, '../frontend');
@@ -83,6 +85,13 @@ function localAddresses() {
 
 async function start() {
   try {
+    env.assertProductionConfig();
+  } catch (error) {
+    console.error('[config] invalid production configuration:', error.message);
+    process.exit(1);
+  }
+
+  try {
     await testConnection();
     console.log(`[db] connected to ${env.db.host}:${env.db.port}/${env.db.database}`);
   } catch (error) {
@@ -98,7 +107,9 @@ async function start() {
     console.error('[db] failed to ensure reviews table:', error.message);
   }
 
-  const server = app.listen(env.port, env.host, () => {
+  const server = http.createServer(app);
+  realtimeService.init(server);
+  server.listen(env.port, env.host, () => {
     console.log('============================================================');
     console.log(' QFlow - Smart Queue Management System');
     console.log('============================================================');
@@ -109,11 +120,13 @@ async function start() {
     console.log(` Admin      : http://localhost:${env.port}/admin/dashboard.html`);
     console.log(` Staff      : http://localhost:${env.port}/staff/index.html`);
     console.log(` API health : http://localhost:${env.port}/api/health`);
+    console.log(` Realtime   : Socket.IO (JWT room per usaha/pelanggan)`);
     console.log('============================================================');
   });
 
   const shutdown = (signal) => {
     console.log(`\n[server] ${signal} received, shutting down...`);
+    realtimeService.close();
     server.close(async () => {
       await pool.end();
       process.exit(0);

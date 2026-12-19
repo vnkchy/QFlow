@@ -11,8 +11,16 @@ const bool = (value, fallback = false) => {
   return ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase());
 };
 
+const INSECURE_JWT_SECRETS = new Set([
+  '',
+  'qflow-development-secret-change-me',
+  'change-this-to-a-long-random-string'
+]);
+
+const nodeEnv = process.env.NODE_ENV || 'development';
+
 const env = {
-  nodeEnv: process.env.NODE_ENV || 'development',
+  nodeEnv,
   host: process.env.HOST || '0.0.0.0',
   port: int(process.env.PORT, 3000),
   db: {
@@ -27,7 +35,9 @@ const env = {
     sslRejectUnauthorized: bool(process.env.DB_SSL_REJECT_UNAUTHORIZED, true)
   },
   jwt: {
-    secret: process.env.JWT_SECRET || 'qflow-development-secret-change-me',
+    secret:
+      process.env.JWT_SECRET ||
+      (nodeEnv === 'production' ? '' : 'qflow-development-secret-change-me'),
     expiresIn: process.env.JWT_EXPIRES_IN || '12h'
   },
   queue: {
@@ -35,8 +45,25 @@ const env = {
     recallTimeoutSeconds: int(process.env.QUEUE_RECALL_TIMEOUT_SECONDS, 60)
   },
   timezone: process.env.APP_TIMEZONE || 'Asia/Jakarta',
-  corsOrigin: process.env.CORS_ORIGIN || '*'
+  corsOrigin: process.env.CORS_ORIGIN || '*',
+  push: {
+    webhookUrl: process.env.QUEUE_PUSH_WEBHOOK_URL || '',
+    webhookToken: process.env.QUEUE_PUSH_WEBHOOK_TOKEN || '',
+    timeoutMs: Number(process.env.QUEUE_PUSH_TIMEOUT_MS) || 5000
+  }
 };
+
+function assertProductionConfig() {
+  if (env.nodeEnv !== 'production') return;
+  const secret = String(env.jwt.secret || '').trim();
+  if (INSECURE_JWT_SECRETS.has(secret) || secret.length < 32) {
+    throw new Error(
+      'JWT_SECRET wajib diisi minimal 32 karakter acak dan bukan nilai contoh saat NODE_ENV=production.'
+    );
+  }
+}
+
+env.assertProductionConfig = assertProductionConfig;
 
 process.env.TZ = env.timezone;
 

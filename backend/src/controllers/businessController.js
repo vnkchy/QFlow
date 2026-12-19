@@ -1,9 +1,20 @@
+const QRCode = require('qrcode');
 const { query, withTransaction } = require('../config/db');
 const ApiError = require('../utils/ApiError');
 const { success, created } = require('../utils/response');
 const { ensureBusinessAccess } = require('../middleware/auth');
 const { logActivity } = require('../utils/activity');
 const { requireFields, optionalString, booleanFlag } = require('../utils/validation');
+const realtimeService = require('../services/realtimeService');
+const {
+  normalizeTime,
+  parseOptionalCoordinate,
+  parseOptionalDailyLimit,
+  parseRadius,
+  ensureQrToken,
+  makeQrPayload,
+  getOpenStatus
+} = require('../services/operationalStatus');
 
 function slugify(name) {
   return String(name)
@@ -11,6 +22,66 @@ function slugify(name) {
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
     .slice(0, 100);
+}
+
+function parseTimezone(value, fallback) {
+  if (value === undefined) return fallback;
+  const timezone = optionalString(value, 60);
+  if (!timezone) throw new ApiError(422, 'Timezone wajib diisi');
+  try {
+    new Intl.DateTimeFormat('en-US', { timeZone: timezone });
+  } catch (error) {
+    throw new ApiError(422, 'Timezone tidak valid');
+  }
+  return timezone;
+}
+
+function parseMapsUrl(value) {
+  const text = optionalString(value, 500);
+  if (!text) return null;
+  let url;
+  try {
+    url = new URL(text);
+  } catch (error) {
+    throw new ApiError(422, 'Link Google Maps tidak valid');
+  }
+  if (!['http:', 'https:'].includes(url.protocol)) {
+    throw new ApiError(422, 'Link Google Maps harus diawali http:// atau https://');
+  }
+  return text;
+}
+
+function presentBusiness(row, extra = {}) {
+  if (!row) return row;
+  const { qr_token: qrToken, ...safe } = row;
+  return {
+    ...safe,
+    is_active: Boolean(row.is_active),
+    is_temporarily_closed: Boolean(row.is_temporarily_closed),
+    require_qr_scan: Boolean(row.require_qr_scan),
+    require_location_validation: Boolean(row.require_location_validation),
+    latitude: row.latitude === null || row.latitude === undefined ? null : Number(row.latitude),
+    longitude: row.longitude === null || row.longitude === undefined ? null : Number(row.longitude),
+    daily_queue_limit:
+      row.daily_queue_limit === null || row.daily_queue_limit === undefined
+        ? null
+        : Number(row.daily_queue_limit),
+    location_radius_m: Number(row.location_radius_m) || 100,
+    has_qr: Boolean(qrToken),
+    ...extra
+  };
+}
+
+function statusExtra(status) {
+  return {
+    is_open: status.is_open,
+    status: status.status,
+    status_label: status.status_label,
+    status_reason: status.status_reason,
+    status_message: status.status_message,
+    effective_open_time: status.open_time,
+    effective_close_time: status.close_time
+  };
 }
 
 async function listBusinesses(req, res) {
@@ -36,7 +107,7 @@ async function listBusinesses(req, res) {
       [req.user.business_id]
     );
   }
-  return success(res, rows.map((row) => ({ ...row, is_active: Boolean(row.is_active) })), 'Daftar usaha');
+  return success(res, rows.map((row) => presentBusiness(row)), 'Daftar usaha');
 }
 
 async function getBusiness(req, res) {
@@ -57,10 +128,10 @@ async function getBusiness(req, res) {
       [id]
     )
   ]);
+  const status = getOpenStatus(rows[0], hours);
 
   return success(res, {
-    ...rows[0],
-    is_active: Boolean(rows[0].is_active),
+    ...presentBusiness(rows[0], statusExtra(status)),
     services: services.map((item) => ({ ...item, is_active: Boolean(item.is_active) })),
     counters: counters.map((item) => ({ ...item, is_active: Boolean(item.is_active) })),
     operating_hours: hours.map((item) => ({ ...item, is_closed: Boolean(item.is_closed) })),
@@ -77,10 +148,32 @@ async function createBusiness(req, res) {
   const existing = await query('SELECT id FROM businesses WHERE slug = ? LIMIT 1', [slug]);
   if (existing.length > 0) slug = `${baseSlug}-${Date.now().toString().slice(-5)}`;
 
+  const openTime =
+    body.open_time !== undefined ? normalizeTime(body.open_time, 'Jam buka') : '09:00:00';
+  const closeTime =
+    body.close_time !== undefined ? normalizeTime(body.close_time, 'Jam tutup') : '21:00:00';
+  const timezone = parseTimezone(body.timezone, 'Asia/Jakarta');
+  const latitude = parseOptionalCoordinate(body.latitude, 'Latitude', -90, 90);
+  const longitude = parseOptionalCoordinate(body.longitude, 'Longitude', -180, 180);
+  if ((latitude === null) !== (longitude === null)) {
+    throw new ApiError(422, 'Latitude dan longitude harus diisi berpasangan');
+  }
+  const requireQr = booleanFlag(body.require_qr_scan, false);
+  const requireLocation = booleanFlag(body.require_location_validation, false);
+  if (requireLocation && (latitude === null || longitude === null)) {
+    throw new ApiError(422, 'Lokasi usaha wajib diisi sebelum mengaktifkan validasi lokasi');
+  }
+  const radius = parseRadius(body.location_radius_m, 100);
+  const qrToken = requireQr ? ensureQrToken() : null;
+
   const businessId = await withTransaction(async (conn) => {
     const [result] = await conn.query(
-      `INSERT INTO businesses (name, slug, logo_url, address, phone, description, timezone, is_active)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO businesses
+        (name, slug, logo_url, address, phone, description, timezone,
+         open_time, close_time, is_temporarily_closed, latitude, longitude, google_maps_url,
+         daily_queue_limit, require_qr_scan, qr_token, require_location_validation,
+         location_radius_m, is_active)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         name,
         slug,
@@ -88,15 +181,26 @@ async function createBusiness(req, res) {
         optionalString(body.address),
         optionalString(body.phone, 30),
         optionalString(body.description, 1000),
-        optionalString(body.timezone, 60) || 'Asia/Jakarta',
+        timezone,
+        openTime,
+        closeTime,
+        booleanFlag(body.is_temporarily_closed, false) ? 1 : 0,
+        latitude,
+        longitude,
+        parseMapsUrl(body.google_maps_url),
+        parseOptionalDailyLimit(body.daily_queue_limit),
+        requireQr ? 1 : 0,
+        qrToken,
+        requireLocation ? 1 : 0,
+        radius,
         booleanFlag(body.is_active, true) ? 1 : 0
       ]
     );
     for (let day = 0; day <= 6; day += 1) {
       await conn.query(
         `INSERT INTO operating_hours (business_id, day_of_week, open_time, close_time, is_closed)
-         VALUES (?, ?, '09:00:00', '21:00:00', 0)`,
-        [result.insertId, day]
+         VALUES (?, ?, ?, ?, 0)`,
+        [result.insertId, day, openTime, closeTime]
       );
     }
     return result.insertId;
@@ -113,7 +217,7 @@ async function createBusiness(req, res) {
   });
 
   const rows = await query('SELECT * FROM businesses WHERE id = ?', [businessId]);
-  return created(res, rows[0], 'Usaha berhasil dibuat');
+  return created(res, presentBusiness(rows[0]), 'Usaha berhasil dibuat');
 }
 
 async function updateBusiness(req, res) {
@@ -131,9 +235,64 @@ async function updateBusiness(req, res) {
       ? booleanFlag(body.is_active, current.is_active) ? 1 : 0
       : current.is_active;
 
+  const timezone = parseTimezone(body.timezone, current.timezone);
+  const openTime =
+    body.open_time !== undefined ? normalizeTime(body.open_time, 'Jam buka') : current.open_time;
+  const closeTime =
+    body.close_time !== undefined ? normalizeTime(body.close_time, 'Jam tutup') : current.close_time;
+  const temporarilyClosed =
+    body.is_temporarily_closed !== undefined
+      ? booleanFlag(body.is_temporarily_closed, current.is_temporarily_closed)
+      : Boolean(current.is_temporarily_closed);
+
+  const currentLat = current.latitude === null ? null : Number(current.latitude);
+  const currentLng = current.longitude === null ? null : Number(current.longitude);
+  const latitude =
+    body.latitude !== undefined
+      ? parseOptionalCoordinate(body.latitude, 'Latitude', -90, 90)
+      : currentLat;
+  const longitude =
+    body.longitude !== undefined
+      ? parseOptionalCoordinate(body.longitude, 'Longitude', -180, 180)
+      : currentLng;
+  if ((latitude === null) !== (longitude === null)) {
+    throw new ApiError(422, 'Latitude dan longitude harus diisi berpasangan');
+  }
+
+  const requireQr =
+    body.require_qr_scan !== undefined
+      ? booleanFlag(body.require_qr_scan, current.require_qr_scan)
+      : Boolean(current.require_qr_scan);
+  const requireLocation =
+    body.require_location_validation !== undefined
+      ? booleanFlag(body.require_location_validation, current.require_location_validation)
+      : Boolean(current.require_location_validation);
+  if (requireLocation && (latitude === null || longitude === null)) {
+    throw new ApiError(422, 'Lokasi usaha wajib diisi sebelum mengaktifkan validasi lokasi');
+  }
+
+  const qrToken = requireQr ? ensureQrToken(current.qr_token) : current.qr_token;
+  const dailyLimit =
+    body.daily_queue_limit !== undefined
+      ? parseOptionalDailyLimit(body.daily_queue_limit)
+      : current.daily_queue_limit === null
+        ? null
+        : Number(current.daily_queue_limit);
+  const radius =
+    body.location_radius_m !== undefined
+      ? parseRadius(body.location_radius_m, Number(current.location_radius_m) || 100)
+      : Number(current.location_radius_m) || 100;
+  const mapsUrl =
+    body.google_maps_url !== undefined
+      ? parseMapsUrl(body.google_maps_url)
+      : current.google_maps_url;
+
   await query(
     `UPDATE businesses
-        SET name = ?, logo_url = ?, address = ?, phone = ?, description = ?, timezone = ?, is_active = ?
+        SET name = ?, logo_url = ?, address = ?, phone = ?, description = ?, timezone = ?, is_active = ?,
+            open_time = ?, close_time = ?, is_temporarily_closed = ?, latitude = ?, longitude = ?,
+            google_maps_url = ?, daily_queue_limit = ?, require_qr_scan = ?, qr_token = ?,
+            require_location_validation = ?, location_radius_m = ?
       WHERE id = ?`,
     [
       name,
@@ -141,8 +300,19 @@ async function updateBusiness(req, res) {
       body.address !== undefined ? optionalString(body.address) : current.address,
       body.phone !== undefined ? optionalString(body.phone, 30) : current.phone,
       body.description !== undefined ? optionalString(body.description, 1000) : current.description,
-      body.timezone !== undefined ? optionalString(body.timezone, 60) || current.timezone : current.timezone,
+      timezone,
       isActive,
+      openTime,
+      closeTime,
+      temporarilyClosed ? 1 : 0,
+      latitude,
+      longitude,
+      mapsUrl,
+      dailyLimit,
+      requireQr ? 1 : 0,
+      qrToken,
+      requireLocation ? 1 : 0,
+      radius,
       id
     ]
   );
@@ -153,12 +323,22 @@ async function updateBusiness(req, res) {
     action: 'BUSINESS_UPDATED',
     entityType: 'business',
     entityId: id,
-    description: `Informasi usaha diperbarui`,
+    description: `Informasi dan pengaturan usaha diperbarui`,
     ipAddress: req.ip
   });
+  realtimeService.emitBusinessUpdate(id, { action: 'UPDATED' });
 
   const updated = await query('SELECT * FROM businesses WHERE id = ?', [id]);
-  return success(res, { ...updated[0], is_active: Boolean(updated[0].is_active) }, 'Usaha diperbarui');
+  const hours = await query(
+    'SELECT * FROM operating_hours WHERE business_id = ? ORDER BY day_of_week ASC',
+    [id]
+  );
+  const status = getOpenStatus(updated[0], hours);
+  return success(
+    res,
+    presentBusiness(updated[0], statusExtra(status)),
+    'Usaha diperbarui'
+  );
 }
 
 async function getOperatingHours(req, res) {
@@ -182,19 +362,15 @@ async function updateOperatingHours(req, res) {
         throw new ApiError(422, 'day_of_week harus 0-6');
       }
       const isClosed = booleanFlag(item.is_closed, false);
+      const openTime = isClosed ? null : normalizeTime(item.open_time || '09:00:00', 'Jam buka');
+      const closeTime = isClosed ? null : normalizeTime(item.close_time || '21:00:00', 'Jam tutup');
       await conn.query(
         `INSERT INTO operating_hours (business_id, day_of_week, open_time, close_time, is_closed)
          VALUES (?, ?, ?, ?, ?)
          ON DUPLICATE KEY UPDATE open_time = VALUES(open_time),
                                  close_time = VALUES(close_time),
                                  is_closed = VALUES(is_closed)`,
-        [
-          id,
-          day,
-          isClosed ? null : item.open_time || '09:00:00',
-          isClosed ? null : item.close_time || '21:00:00',
-          isClosed ? 1 : 0
-        ]
+        [id, day, openTime, closeTime, isClosed ? 1 : 0]
       );
     }
   });
@@ -208,6 +384,7 @@ async function updateOperatingHours(req, res) {
     description: 'Jam operasional diperbarui',
     ipAddress: req.ip
   });
+  realtimeService.emitBusinessUpdate(id, { action: 'HOURS_UPDATED' });
 
   const rows = await query(
     'SELECT * FROM operating_hours WHERE business_id = ? ORDER BY day_of_week ASC',
@@ -216,11 +393,61 @@ async function updateOperatingHours(req, res) {
   return success(res, rows.map((row) => ({ ...row, is_closed: Boolean(row.is_closed) })), 'Jam operasional disimpan');
 }
 
+async function buildQrResponse(business) {
+  let qrPayload = null;
+  let qrImage = null;
+  if (business.qr_token) {
+    qrPayload = makeQrPayload(business);
+    qrImage = await QRCode.toDataURL(qrPayload, {
+      errorCorrectionLevel: 'M',
+      margin: 2,
+      width: 360
+    });
+  }
+  return {
+    business_id: Number(business.id),
+    require_qr_scan: Boolean(business.require_qr_scan),
+    has_qr: Boolean(business.qr_token),
+    qr_payload: qrPayload,
+    qr_image: qrImage
+  };
+}
+
+async function getBusinessQr(req, res) {
+  const id = ensureBusinessAccess(req.user, req.params.id);
+  const rows = await query('SELECT * FROM businesses WHERE id = ? LIMIT 1', [id]);
+  if (rows.length === 0) throw new ApiError(404, 'Usaha tidak ditemukan');
+  const data = await buildQrResponse(rows[0]);
+  return success(res, data, 'QR usaha');
+}
+
+async function regenerateBusinessQr(req, res) {
+  const id = ensureBusinessAccess(req.user, req.params.id);
+  const rows = await query('SELECT * FROM businesses WHERE id = ? LIMIT 1', [id]);
+  if (rows.length === 0) throw new ApiError(404, 'Usaha tidak ditemukan');
+  const token = ensureQrToken(null);
+  await query('UPDATE businesses SET qr_token = ? WHERE id = ?', [token, id]);
+  await logActivity({
+    businessId: id,
+    userId: req.user.id,
+    action: 'BUSINESS_QR_REGENERATED',
+    entityType: 'business',
+    entityId: id,
+    description: 'QR usaha dibuat ulang',
+    ipAddress: req.ip
+  });
+  realtimeService.emitBusinessUpdate(id, { action: 'QR_UPDATED' });
+  const data = await buildQrResponse({ ...rows[0], qr_token: token });
+  return success(res, data, 'QR usaha berhasil dibuat');
+}
+
 module.exports = {
   listBusinesses,
   getBusiness,
   createBusiness,
   updateBusiness,
   getOperatingHours,
-  updateOperatingHours
+  updateOperatingHours,
+  getBusinessQr,
+  regenerateBusinessQr
 };

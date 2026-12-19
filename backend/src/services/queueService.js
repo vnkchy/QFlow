@@ -4,6 +4,15 @@ const ApiError = require('../utils/ApiError');
 const { dateInTimezone } = require('../utils/time');
 const { logActivity } = require('../utils/activity');
 const reviewService = require('./reviewService');
+const realtimeService = require('./realtimeService');
+const { notifyQueueCalled } = require('./pushService');
+const {
+  getOpenStatus,
+  parseOptionalCoordinate,
+  extractQrToken,
+  tokensMatch,
+  distanceMeters
+} = require('./operationalStatus');
 const {
   estimateForQueue,
   estimateForService,
@@ -22,9 +31,11 @@ const QUEUE_SELECT = `
          c.code AS counter_code,
          h.name AS handled_by_name,
          cu.name AS customer_user_name,
-         cu.email AS customer_email
+         cu.email AS customer_email,
+         b.name AS business_name
     FROM queues q
     JOIN services s ON s.id = q.service_id
+    JOIN businesses b ON b.id = q.business_id
     LEFT JOIN counters c ON c.id = q.counter_id
     LEFT JOIN users h ON h.id = q.handled_by
     LEFT JOIN users cu ON cu.id = q.customer_id
@@ -241,7 +252,10 @@ async function listQueues(user, params = {}) {
     [...values, limit, offset]
   );
 
-  const decorated = await decorateQueues(rows, rows[0]?.business_id || null);
+  const decorated = await decorateQueues(
+    rows,
+    user.role === 'CUSTOMER' && !params.business_id ? null : rows[0]?.business_id || null
+  );
   return {
     items: decorated.map(serializeQueue),
     pagination: { page, limit, total, total_pages: Math.ceil(total / limit) }
@@ -250,6 +264,7 @@ async function listQueues(user, params = {}) {
 
 async function createQueue(user, payload = {}) {
   const isCustomer = user.role === 'CUSTOMER';
+  const now = new Date();
   let businessId;
   if (isCustomer) {
     businessId = Number(payload.business_id);
@@ -271,6 +286,14 @@ async function createQueue(user, payload = {}) {
     );
     if (businessRows.length === 0) throw new ApiError(404, 'Usaha tidak ditemukan atau tidak aktif');
     const business = businessRows[0];
+    const [hourRows] = await conn.query(
+      'SELECT * FROM operating_hours WHERE business_id = ?',
+      [businessId]
+    );
+    const status = getOpenStatus(business, hourRows, now);
+    if (!status.is_open) {
+      throw new ApiError(409, status.status_message || 'Usaha sedang tutup');
+    }
 
     const [serviceRows] = await conn.query(
       'SELECT * FROM services WHERE id = ? AND business_id = ? AND is_active = 1 LIMIT 1 FOR UPDATE',
@@ -281,7 +304,21 @@ async function createQueue(user, payload = {}) {
     }
     const service = serviceRows[0];
 
-    const queueDate = dateInTimezone(new Date(), business.timezone || env.timezone);
+    const queueDate = dateInTimezone(now, business.timezone || env.timezone);
+    const dailyLimit = Number(business.daily_queue_limit) || 0;
+    if (dailyLimit > 0) {
+      const [quotaRows] = await conn.query(
+        `SELECT COUNT(*) AS total FROM queues
+          WHERE business_id = ? AND queue_date = ?`,
+        [businessId, queueDate]
+      );
+      if (Number(quotaRows[0]?.total) >= dailyLimit) {
+        throw new ApiError(
+          409,
+          `Batas antrean harian usaha (${dailyLimit}) sudah tercapai. Silakan coba lagi besok.`
+        );
+      }
+    }
 
     if (isCustomer) {
       const [existing] = await conn.query(
@@ -298,6 +335,58 @@ async function createQueue(user, payload = {}) {
         throw new ApiError(
           409,
           `Anda masih memiliki antrean aktif (${existing[0].queue_code}) untuk layanan ini`
+        );
+      }
+    }
+
+    let qrVerified = 0;
+    if (isCustomer && Number(business.require_qr_scan) === 1) {
+      const suppliedToken = extractQrToken(payload.qr_payload || payload.qr_token, businessId);
+      if (!suppliedToken) {
+        throw new ApiError(422, 'Scan QR usaha terlebih dahulu sebelum mengambil antrean');
+      }
+      if (!business.qr_token) {
+        throw new ApiError(409, 'QR usaha belum dibuat oleh admin');
+      }
+      if (!tokensMatch(business.qr_token, suppliedToken)) {
+        throw new ApiError(422, 'QR usaha tidak valid');
+      }
+      qrVerified = 1;
+    }
+
+    let customerLatitude = null;
+    let customerLongitude = null;
+    let locationDistanceM = null;
+    if (isCustomer && Number(business.require_location_validation) === 1) {
+      customerLatitude = parseOptionalCoordinate(
+        payload.customer_latitude ?? payload.latitude,
+        'Latitude Anda',
+        -90,
+        90
+      );
+      customerLongitude = parseOptionalCoordinate(
+        payload.customer_longitude ?? payload.longitude,
+        'Longitude Anda',
+        -180,
+        180
+      );
+      if (customerLatitude === null || customerLongitude === null) {
+        throw new ApiError(422, 'Lokasi Anda wajib diaktifkan untuk mengambil antrean');
+      }
+      if (business.latitude === null || business.longitude === null) {
+        throw new ApiError(409, 'Lokasi usaha belum diatur oleh admin');
+      }
+      locationDistanceM = distanceMeters(
+        customerLatitude,
+        customerLongitude,
+        Number(business.latitude),
+        Number(business.longitude)
+      );
+      const radius = Number(business.location_radius_m) || 100;
+      if (locationDistanceM > radius) {
+        throw new ApiError(
+          422,
+          `Anda berada ${locationDistanceM} meter dari usaha. Maksimal ${radius} meter untuk mengambil antrean.`
         );
       }
     }
@@ -329,13 +418,30 @@ async function createQueue(user, payload = {}) {
       : payload.customer_phone
         ? String(payload.customer_phone).trim().slice(0, 30)
         : null;
-    const customerId = isCustomer ? user.id : payload.customer_id ? Number(payload.customer_id) : null;
+    let customerId = null;
+    if (isCustomer) {
+      customerId = user.id;
+    } else if (payload.customer_id) {
+      const requestedCustomerId = Number(payload.customer_id);
+      if (!Number.isInteger(requestedCustomerId) || requestedCustomerId <= 0) {
+        throw new ApiError(422, 'customer_id tidak valid');
+      }
+      const [customerRows] = await conn.query(
+        "SELECT id FROM users WHERE id = ? AND role = 'CUSTOMER' AND is_active = 1 LIMIT 1",
+        [requestedCustomerId]
+      );
+      if (customerRows.length === 0) {
+        throw new ApiError(404, 'Akun pelanggan tidak ditemukan atau nonaktif');
+      }
+      customerId = requestedCustomerId;
+    }
 
     const [insertResult] = await conn.query(
       `INSERT INTO queues
         (business_id, service_id, customer_id, created_by, queue_number, queue_code,
-         queue_date, status, customer_name, customer_phone, notes)
-       VALUES (?, ?, ?, ?, ?, ?, ?, 'WAITING', ?, ?, ?)`,
+         queue_date, status, customer_name, customer_phone, notes,
+         customer_latitude, customer_longitude, location_distance_m, qr_verified)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'WAITING', ?, ?, ?, ?, ?, ?, ?)`,
       [
         businessId,
         serviceId,
@@ -346,7 +452,11 @@ async function createQueue(user, payload = {}) {
         queueDate,
         customerName,
         customerPhone,
-        payload.notes ? String(payload.notes).trim().slice(0, 255) : null
+        payload.notes ? String(payload.notes).trim().slice(0, 255) : null,
+        customerLatitude,
+        customerLongitude,
+        locationDistanceM,
+        qrVerified
       ]
     );
 
@@ -358,7 +468,14 @@ async function createQueue(user, payload = {}) {
       [queueId, businessId, user.id, `Antrean ${queueCode} dibuat`]
     );
 
-    return { queueId, businessId, queueCode };
+    return {
+      queueId,
+      businessId,
+      queueCode,
+      customerId,
+      queueDate,
+      hasDailyLimit: dailyLimit > 0
+    };
   });
 
   await logActivity({
@@ -370,6 +487,16 @@ async function createQueue(user, payload = {}) {
     description: `Antrean ${result.queueCode} dibuat`,
     ipAddress: payload.ip_address || null
   });
+  realtimeService.emitQueueUpdate({
+    businessId: result.businessId,
+    queueId: result.queueId,
+    customerId: result.customerId,
+    action: 'CREATED',
+    status: 'WAITING'
+  });
+  if (result.hasDailyLimit) {
+    realtimeService.emitBusinessUpdate(result.businessId, { action: 'QUOTA_UPDATED' });
+  }
 
   return getQueueDetail(result.queueId, user);
 }
@@ -436,7 +563,13 @@ async function performAction(queueId, user, actionName, handler) {
   const outcome = await withTransaction(async (conn) => {
     const queue = await loadQueueForUpdate(conn, queueId);
     ensureActionAccess(user, queue);
-    return handler(conn, queue);
+    const result = await handler(conn, queue);
+    return {
+      ...result,
+      businessId: result.businessId || queue.business_id,
+      customerId: queue.customer_id == null ? null : Number(queue.customer_id),
+      notifyCall: Boolean(result.notifyCall)
+    };
   });
 
   await logActivity({
@@ -448,7 +581,16 @@ async function performAction(queueId, user, actionName, handler) {
     description: outcome.description
   });
 
-  return getQueueDetail(queueId, user);
+  const detail = await getQueueDetail(queueId, user);
+  realtimeService.emitQueueUpdate({
+    businessId: outcome.businessId,
+    queueId,
+    customerId: outcome.customerId,
+    action: actionName,
+    status: detail.status
+  });
+  if (outcome.notifyCall) notifyQueueCalled(detail);
+  return detail;
 }
 
 async function callQueue(queueId, user, options = {}) {
@@ -482,6 +624,7 @@ async function callQueue(queueId, user, options = {}) {
     });
     return {
       businessId: queue.business_id,
+      notifyCall: true,
       description: `Antrean ${queue.queue_code} dipanggil`
     };
   });
@@ -516,6 +659,7 @@ async function recallQueue(queueId, user) {
     });
     return {
       businessId: queue.business_id,
+      notifyCall: true,
       description: `Antrean ${queue.queue_code} dipanggil ulang`
     };
   });
@@ -669,6 +813,7 @@ async function requeueQueue(queueId, user, options = {}) {
     });
     return {
       businessId: queue.business_id,
+      notifyCall: true,
       description: `Antrean terlewat ${queue.queue_code} dipanggil kembali`
     };
   });
@@ -704,7 +849,12 @@ async function cancelQueue(queueId, user, reason = null) {
       performedBy: user.id,
       notes: reason ? String(reason).slice(0, 255) : 'Antrean dibatalkan'
     });
-    return { businessId: queue.business_id, queueCode: queue.queue_code };
+    return {
+      businessId: queue.business_id,
+      queueId: Number(queue.id),
+      customerId: queue.customer_id == null ? null : Number(queue.customer_id),
+      queueCode: queue.queue_code
+    };
   });
 
   await logActivity({
@@ -716,7 +866,15 @@ async function cancelQueue(queueId, user, reason = null) {
     description: `Antrean ${outcome.queueCode} dibatalkan`
   });
 
-  return getQueueDetail(queueId, user);
+  const detail = await getQueueDetail(queueId, user);
+  realtimeService.emitQueueUpdate({
+    businessId: outcome.businessId,
+    queueId,
+    customerId: outcome.customerId,
+    action: 'CANCELLED',
+    status: detail.status
+  });
+  return detail;
 }
 
 async function callNext(user, options = {}) {
@@ -789,7 +947,12 @@ async function callNext(user, options = {}) {
       performedBy: user.id,
       notes: `Antrean ${queue.queue_code} dipanggil`
     });
-    return { queueId: queue.id, queueCode: queue.queue_code, businessId };
+    return {
+      queueId: queue.id,
+      queueCode: queue.queue_code,
+      businessId,
+      customerId: queue.customer_id == null ? null : Number(queue.customer_id)
+    };
   });
 
   await logActivity({
@@ -801,7 +964,16 @@ async function callNext(user, options = {}) {
     description: `Antrean ${outcome.queueCode} dipanggil`
   });
 
-  return getQueueDetail(outcome.queueId, user);
+  const detail = await getQueueDetail(outcome.queueId, user);
+  realtimeService.emitQueueUpdate({
+    businessId: outcome.businessId,
+    queueId: outcome.queueId,
+    customerId: outcome.customerId,
+    action: 'CALLED',
+    status: detail.status
+  });
+  notifyQueueCalled(detail);
+  return detail;
 }
 
 async function getServiceEstimate(businessId, serviceId) {

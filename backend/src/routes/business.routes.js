@@ -14,6 +14,16 @@ router.put(
   authorize('SUPER_ADMIN', 'BUSINESS_ADMIN'),
   asyncHandler(businessController.updateOperatingHours)
 );
+router.get(
+  '/:id/qr',
+  authorize('SUPER_ADMIN', 'BUSINESS_ADMIN'),
+  asyncHandler(businessController.getBusinessQr)
+);
+router.post(
+  '/:id/qr',
+  authorize('SUPER_ADMIN', 'BUSINESS_ADMIN'),
+  asyncHandler(businessController.regenerateBusinessQr)
+);
 router.get('/:id', asyncHandler(businessController.getBusiness));
 router.post('/', authorize('SUPER_ADMIN'), asyncHandler(businessController.createBusiness));
 router.put(

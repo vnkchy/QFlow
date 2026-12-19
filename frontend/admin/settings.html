@@ -59,8 +59,75 @@
                   </div>
                 </div>
               </div>
+              <div class="card-body" style="border-top:1px solid var(--slate-200)">
+                <div class="card-header" style="padding:0 0 14px"><div><h3>Jam &amp; Status Operasional</h3><p>Antrean pelanggan otomatis ditolak saat usaha tutup</p></div></div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="business-open-time">Jam Buka Utama</label>
+                    <input type="time" id="business-open-time" required>
+                  </div>
+                  <div class="field">
+                    <label for="business-close-time">Jam Tutup Utama</label>
+                    <input type="time" id="business-close-time" required>
+                  </div>
+                  <div class="field check full">
+                    <input type="checkbox" id="business-temp-closed">
+                    <label for="business-temp-closed">Tutup sementara (abaikan jam buka otomatis)</label>
+                  </div>
+                  <div class="field full">
+                    <small class="muted">Jam per hari dapat diatur di kartu Jam Operasional. Jika jam buka sama dengan jam tutup, usaha dianggap buka 24 jam. Jam tutup lebih kecil dari jam buka berarti melewati tengah malam.</small>
+                  </div>
+                </div>
+              </div>
+              <div class="card-body" style="border-top:1px solid var(--slate-200)">
+                <div class="card-header" style="padding:0 0 14px"><div><h3>Lokasi, Kuota &amp; Validasi</h3><p>Pengaturan lokasi usaha, batas antrean, QR, dan validasi lokasi pelanggan</p></div></div>
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="business-latitude">Latitude</label>
+                    <input type="number" id="business-latitude" step="0.0000001" min="-90" max="90" placeholder="-6.2000000">
+                  </div>
+                  <div class="field">
+                    <label for="business-longitude">Longitude</label>
+                    <input type="number" id="business-longitude" step="0.0000001" min="-180" max="180" placeholder="106.8166667">
+                  </div>
+                  <div class="field full">
+                    <button type="button" class="btn secondary sm" id="business-location-btn">Ambil Lokasi dari Perangkat</button>
+                    <small class="muted">Isi latitude dan longitude berpasangan. Gunakan tombol ini saat perangkat berada di lokasi usaha.</small>
+                  </div>
+                  <div class="field full">
+                    <label for="business-maps-url">Link Google Maps</label>
+                    <input type="url" id="business-maps-url" maxlength="500" placeholder="https://maps.google.com/... (opsional)">
+                  </div>
+                  <div class="field">
+                    <label for="business-daily-limit">Batas Antrean Harian</label>
+                    <input type="number" id="business-daily-limit" min="0" max="10000" step="1" placeholder="Kosong = tanpa batas">
+                  </div>
+                  <div class="field">
+                    <label for="business-radius">Radius Validasi Lokasi (meter)</label>
+                    <input type="number" id="business-radius" min="1" max="100000" step="1" value="100">
+                  </div>
+                  <div class="field check full">
+                    <input type="checkbox" id="business-require-location">
+                    <label for="business-require-location">Wajibkan validasi lokasi pelanggan saat mengambil antrean</label>
+                  </div>
+                  <div class="field check full">
+                    <input type="checkbox" id="business-require-qr">
+                    <label for="business-require-qr">Wajibkan scan QR usaha saat pelanggan mengambil antrean</label>
+                  </div>
+                  <div class="field full">
+                    <div id="qr-preview-box" style="border:1px dashed var(--slate-300);border-radius:12px;padding:14px;display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+                      <img id="business-qr-image" alt="QR usaha" width="152" height="152" class="hidden" style="border-radius:8px;border:1px solid var(--slate-200);background:#fff">
+                      <div style="flex:1;min-width:180px">
+                        <strong id="business-qr-status">Memuat QR...</strong>
+                        <p class="muted" style="margin:4px 0 10px">Tempel atau cetak QR ini di area usaha. QR hanya berlaku untuk usaha ini.</p>
+                        <button type="button" class="btn secondary sm" id="business-qr-generate">Buat / Ganti QR</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
               <div class="modal-footer" style="padding-top:0">
-                <button type="submit" class="btn primary" id="business-submit">Simpan Informasi</button>
+                <button type="submit" class="btn primary" id="business-submit">Simpan Pengaturan</button>
               </div>
             </form>
           </section>
@@ -73,6 +140,7 @@
                   <div class="detail-item"><span>Business ID</span><strong id="meta-id">-</strong></div>
                   <div class="detail-item"><span>Slug</span><strong id="meta-slug">-</strong></div>
                   <div class="detail-item"><span>Status</span><strong id="meta-status">-</strong></div>
+                  <div class="detail-item"><span>Status Hari Ini</span><strong id="meta-operational">-</strong></div>
                   <div class="detail-item"><span>Dibuat</span><strong id="meta-created">-</strong></div>
                 </div>
                 <div class="alert info mt-16">
@@ -106,9 +174,9 @@
   </div>
 
   <div class="toast-stack" id="toast-stack"></div>
-  <script src="/js/config.js?v=20261217-1"></script>
-  <script src="/js/api.js?v=20261217-1"></script>
-  <script src="/js/ui.js?v=20261217-1"></script>
-  <script src="/js/settings.js?v=20261217-1"></script>
+  <script src="/js/config.js?v=20261219-1"></script>
+  <script src="/js/api.js?v=20261219-1"></script>
+  <script src="/js/ui.js?v=20261219-1"></script>
+  <script src="/js/settings.js?v=20261219-1"></script>
 </body>
 </html>

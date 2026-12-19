@@ -319,6 +319,10 @@
         busy = false;
       }
     };
+    if (window.QFlowRealtime && typeof window.QFlowRealtime.subscribe === 'function') {
+      run();
+      return window.QFlowRealtime.subscribe(run, interval);
+    }
     run();
     const timer = setInterval(run, interval);
     document.addEventListener('visibilitychange', () => {
@@ -429,7 +433,7 @@
       </div>
       <div class="topbar-actions">
         ${isSuper ? '<select class="topbar-select" id="business-switcher" aria-label="Pilih usaha"></select>' : `<div class="business-pill">${icon('building')}<span>${escapeHtml(user.business_name || '')}</span></div>`}
-        <div class="live-pill"><span class="dot"></span> Live 5 detik</div>
+        <div class="live-pill" id="live-pill"><span class="dot"></span> Menghubungkan...</div>
         <div class="user-chip">
           <div class="user-meta"><strong>${escapeHtml(user.name)}</strong><span>${roleLabel(user.role)}</span></div>
           <div class="avatar">${initials(user.name)}</div>
@@ -439,6 +443,7 @@
     `;
 
     document.title = `${title} - QFlow`;
+    window.QFlowRealtime?.updatePill?.();
 
     const overlay = document.getElementById('sidebar-overlay');
     document.getElementById('mobile-menu')?.addEventListener('click', () => {

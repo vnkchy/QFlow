@@ -3,6 +3,7 @@ const ApiError = require('../utils/ApiError');
 const { success, created } = require('../utils/response');
 const { ensureBusinessAccess } = require('../middleware/auth');
 const { logActivity } = require('../utils/activity');
+const realtimeService = require('../services/realtimeService');
 const {
   requireFields,
   optionalString,
@@ -43,7 +44,7 @@ async function listServices(req, res) {
   }
   const rows = await query(
     `SELECT s.*,
-            (SELECT COUNT(*) FROM queues q WHERE q.service_id = s.id AND q.queue_date = CURDATE()) AS today_queues
+            (SELECT COUNT(*) FROM queues q WHERE q.business_id = s.business_id AND q.service_id = s.id AND q.queue_date = CURDATE()) AS today_queues
        FROM services s
       WHERE ${conditions.join(' AND ')}
       ORDER BY s.name ASC`,
@@ -84,6 +85,7 @@ async function createService(req, res) {
   });
 
   const rows = await query('SELECT * FROM services WHERE id = ?', [result.insertId]);
+  realtimeService.emitBusinessUpdate(businessId, { action: 'SERVICE_CREATED' });
   return created(res, { ...rows[0], is_active: Boolean(rows[0].is_active) }, 'Layanan berhasil dibuat');
 }
 
@@ -134,6 +136,7 @@ async function updateService(req, res) {
   });
 
   const rows = await query('SELECT * FROM services WHERE id = ?', [id]);
+  realtimeService.emitBusinessUpdate(businessId, { action: 'SERVICE_UPDATED' });
   return success(res, { ...rows[0], is_active: Boolean(rows[0].is_active) }, 'Layanan diperbarui');
 }
 
@@ -158,6 +161,7 @@ async function deleteService(req, res) {
       description: `Layanan ${service.name} dinonaktifkan karena memiliki riwayat antrean`,
       ipAddress: req.ip
     });
+    realtimeService.emitBusinessUpdate(businessId, { action: 'SERVICE_DEACTIVATED' });
     return success(
       res,
       { id, soft_deleted: true },
@@ -175,6 +179,7 @@ async function deleteService(req, res) {
     description: `Layanan ${service.name} dihapus`,
     ipAddress: req.ip
   });
+  realtimeService.emitBusinessUpdate(businessId, { action: 'SERVICE_DELETED' });
   return success(res, { id, soft_deleted: false }, 'Layanan dihapus');
 }
 

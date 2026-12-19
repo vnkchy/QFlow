@@ -8,6 +8,7 @@
     "start": "node server.js",
     "dev": "node --watch server.js",
     "seed": "node scripts/seed.js",
+    "seed:prod": "node scripts/seed.js --production-admin",
     "test:smoke": "node scripts/smoke-test.js"
   },
   "engines": {
@@ -19,6 +20,8 @@
     "dotenv": "^16.4.7",
     "express": "^4.21.2",
     "jsonwebtoken": "^9.0.2",
-    "mysql2": "^3.12.0"
+    "mysql2": "^3.12.0",
+    "qrcode": "^1.5.4",
+    "socket.io": "^4.8.1"
   }
 }

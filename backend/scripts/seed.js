@@ -1,8 +1,9 @@
 const bcrypt = require('bcryptjs');
+const env = require('../src/config/env');
 const { pool } = require('../src/config/db');
 const { EXTRA_BUSINESSES, ADMIN_PASSWORD, STAFF_PASSWORD } = require('./business-catalog');
 
-const CREDENTIALS = [
+const DEMO_CREDENTIALS = [
   { name: 'Super Admin', email: 'superadmin@qflow.test', password: 'Super123!', role: 'SUPER_ADMIN', counter: null },
   { name: 'Admin QFlow Barbershop', email: 'admin@qflow.test', password: 'Admin123!', role: 'BUSINESS_ADMIN', counter: null },
   { name: 'Rizky Pratama', email: 'staff1@qflow.test', password: 'Staff123!', role: 'STAFF', counter: 'Loket 1' },
@@ -105,7 +106,7 @@ async function ensureCounters(conn, businessId) {
 
 async function ensureUsers(conn, businessId, counters) {
   const map = new Map();
-  for (const user of CREDENTIALS) {
+  for (const user of DEMO_CREDENTIALS) {
     const [existing] = await conn.query('SELECT * FROM users WHERE email = ? LIMIT 1', [user.email]);
     if (existing.length > 0) {
       map.set(user.email, existing[0]);
@@ -383,7 +384,59 @@ async function ensureCatalogBusinesses(conn) {
   return created;
 }
 
+async function seedProductionSuperAdmin(conn) {
+  const email = String(process.env.SEED_ADMIN_EMAIL || '').trim().toLowerCase();
+  const password = String(process.env.SEED_ADMIN_PASSWORD || '');
+  const name = String(process.env.SEED_ADMIN_NAME || 'Super Admin').trim().slice(0, 120) || 'Super Admin';
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    throw new Error('SEED_ADMIN_EMAIL wajib diisi email yang valid untuk bootstrap produksi.');
+  }
+  if (password.length < 10) {
+    throw new Error('SEED_ADMIN_PASSWORD wajib diisi minimal 10 karakter untuk bootstrap produksi.');
+  }
+
+  const [existing] = await conn.query('SELECT id, role FROM users WHERE email = ? LIMIT 1', [email]);
+  if (existing.length > 0) {
+    console.log(`[seed:prod] Akun ${email} sudah ada (role: ${existing[0].role}), dilewati.`);
+    return;
+  }
+
+  const hash = await bcrypt.hash(password, 12);
+  await conn.query(
+    `INSERT INTO users (business_id, counter_id, name, email, phone, password_hash, role, is_active)
+     VALUES (NULL, NULL, ?, ?, NULL, ?, 'SUPER_ADMIN', 1)`,
+    [name, email, hash]
+  );
+  console.log(`[seed:prod] Akun SUPER_ADMIN produksi dibuat untuk ${email}.`);
+}
+
+async function seedDemo(conn) {
+  const businessId = await ensureBusiness(conn);
+  const services = await ensureServices(conn, businessId);
+  const counters = await ensureCounters(conn, businessId);
+  const users = await ensureUsers(conn, businessId, counters);
+  await ensureOperatingHours(conn, businessId);
+  await seedDemoQueues(conn, businessId, services, counters, users);
+  const createdBusinesses = await ensureCatalogBusinesses(conn);
+  return { businessId, createdBusinesses };
+}
+
 async function main() {
+  const args = new Set(process.argv.slice(2));
+  const isProduction = env.nodeEnv === 'production';
+  const productionAdminMode = args.has('--production-admin');
+
+  if (isProduction && !productionAdminMode) {
+    console.error(
+      '[seed] Ditolak: akun demo tidak boleh dijalankan saat NODE_ENV=production. ' +
+        'Gunakan "node scripts/seed.js --production-admin" dengan SEED_ADMIN_EMAIL dan SEED_ADMIN_PASSWORD.'
+    );
+    process.exitCode = 1;
+    await pool.end();
+    return;
+  }
+
   const conn = await pool.getConnection();
   try {
     const [tables] = await conn.query("SHOW TABLES LIKE 'businesses'");
@@ -392,18 +445,18 @@ async function main() {
     }
 
     await conn.beginTransaction();
-    const businessId = await ensureBusiness(conn);
-    const services = await ensureServices(conn, businessId);
-    const counters = await ensureCounters(conn, businessId);
-    const users = await ensureUsers(conn, businessId, counters);
-    await ensureOperatingHours(conn, businessId);
-    await seedDemoQueues(conn, businessId, services, counters, users);
-    const createdBusinesses = await ensureCatalogBusinesses(conn);
+    if (productionAdminMode) {
+      await seedProductionSuperAdmin(conn);
+      await conn.commit();
+      return;
+    }
+
+    const { businessId, createdBusinesses } = await seedDemo(conn);
     await conn.commit();
 
     console.log('');
-    console.log('Seed selesai. Akun demo:');
-    for (const user of CREDENTIALS) {
+    console.log('Seed demo selesai (KHUSUS DEVELOPMENT/DEMO). Akun demo:');
+    for (const user of DEMO_CREDENTIALS) {
       console.log(`  ${user.role.padEnd(14)} ${user.email.padEnd(24)} ${user.password}`);
     }
     console.log('');

@@ -388,6 +388,7 @@
   clock();
   setInterval(clock, 1000);
   setInterval(updateTimer, 1000);
+  window.QFlowRealtime?.updatePill?.();
   loadServices();
   UI.startPolling(async () => {
     if (!actionBusy) await loadAll();

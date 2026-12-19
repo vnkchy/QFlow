@@ -19,7 +19,10 @@ QFlow adalah sistem manajemen antrean multi-usaha (multi-tenant) yang terdiri da
 - Estimasi waktu tunggu berdasarkan riwayat layanan 30 hari atau durasi default.
 - Laporan dashboard, harian, bulanan, dan per layanan.
 - Riwayat perubahan status antrean pada `queue_histories`.
-- Polling frontend setiap 5 detik.
+- Polling frontend setiap 5 detik sebagai fallback otomatis untuk pembaruan real-time Socket.IO.
+- Jam buka-tutup otomatis per hari (WIB) dan tombol tutup sementara.
+- Lokasi usaha (latitude, longitude, link Google Maps), validasi radius lokasi, batas antrean harian, dan validasi scan QR check-in.
+- Hook webhook push notification (`QUEUE_PUSH_WEBHOOK_URL`) saat antrean berstatus `CALLED`.
 - Akses LAN melalui alamat IP komputer server.
 - API publik untuk kebutuhan aplikasi pelanggan Flutter.
 - Notifikasi suara dan getaran di aplikasi pelanggan saat antrean dipanggil, termasuk nama pelanggan dan loket.
@@ -102,6 +105,12 @@ Jika user MySQL memiliki password, tambahkan `-p`.
 
 Perintah ini membuat database `qflow_db`, seluruh tabel, indeks, dan foreign key. Skema akan menghapus tabel lama dengan nama yang sama, jadi jangan jalankan pada database produksi tanpa backup.
 
+Jika database sudah ada sebelumnya (versi lama), jalankan migrasi tambahan satu kali:
+
+```powershell
+Get-Content -Raw database\migrations\001_business_operational_features.sql | & "C:\laragon\bin\mysql\mysql-8.4.3-winx64\bin\mysql.exe" -u root qflow_db
+```
+
 ### 3. Konfigurasi backend
 
 ```powershell
@@ -110,7 +119,9 @@ Copy-Item .env.example backend\.env
 
 Sesuaikan `backend/.env`, terutama `DB_PASSWORD` dan `JWT_SECRET`. Nilai default cocok untuk MySQL lokal tanpa password.
 
-### 4. Instal dependensi dan isi data demo
+### 4. Instal dependensi dan isi data
+
+Untuk **development / demo** (ditolak otomatis bila `NODE_ENV=production`):
 
 ```powershell
 Set-Location backend
@@ -119,6 +130,15 @@ npm run seed
 ```
 
 Seed bersifat idempotent untuk usaha, layanan, loket, dan akun demo. Seed juga menambahkan contoh riwayat antrean.
+
+Untuk **produksi** (hanya membuat akun `SUPER_ADMIN` awal tanpa akun demo):
+
+```powershell
+$env:NODE_ENV="production"
+$env:SEED_ADMIN_EMAIL="admin@domainanda.com"
+$env:SEED_ADMIN_PASSWORD="PasswordKuatMinimal10Karakter!"
+npm run seed:prod
+```
 
 ### 5. Jalankan server
 
