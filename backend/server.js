@@ -8,6 +8,7 @@ const { testConnection, pool } = require('./src/config/db');
 const apiRoutes = require('./src/routes');
 const { notFound, errorHandler } = require('./src/middleware/errorHandler');
 const reviewService = require('./src/services/reviewService');
+const { ensureSchema } = require('./src/config/schema');
 const realtimeService = require('./src/services/realtimeService');
 
 const app = express();
@@ -98,6 +99,15 @@ async function start() {
     console.error('[db] connection failed:', error.message);
     console.error('Pastikan MySQL berjalan, database sudah diimpor, dan backend/.env benar.');
     process.exit(1);
+  }
+
+  try {
+    const applied = await ensureSchema();
+    if (applied.length > 0) {
+      console.log(`[db] schema migrated: ${applied.join(', ')}`);
+    }
+  } catch (error) {
+    console.error('[db] failed to migrate schema:', error.message);
   }
 
   try {
